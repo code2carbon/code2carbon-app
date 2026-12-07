@@ -182,4 +182,20 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Energy files (8 pre-existing lints in unrelated files).
 - `flutter test`: Executed — 40/40 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase Energy CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase Energy CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 6 — Category 2/7: Generators] — Diesel & Backup Generator CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080005_phase6_generator_activities.sql`: Table #9 (`generator_activities`) with fuel type CHECK (`diesel`, `petrol`, `natural-gas`), indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'generators'`).
+- `lib/features/calculator/models/generator_activity_model.dart`, `lib/features/calculator/repositories/generator_repository.dart`, `lib/features/calculator/providers/generator_provider.dart`.
+- `test/generator_activity_test.dart` (4 unit & widget tests for model parsing & emission factors, payload normalization & trimming, workspace guards, and `GeneratorLedgerWidget` UI).
+
+### Changed
+- `lib/features/calculator/widgets/generator_ledger_widget.dart`: Connected directly to `GeneratorProvider` & Supabase when in an active workspace (preserving guest preview mode), added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states, and cleaned `unnecessary_underscores`.
+- `lib/app/main_navigation_shell.dart`: Synced `GeneratorProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Generator files (7 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 44/44 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase Generator CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
