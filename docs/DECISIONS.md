@@ -1,0 +1,48 @@
+# CarbonTrack Architectural & Methodological Decisions
+
+Each significant decision is recorded here with context, alternatives, and consequences. Approved decisions must not be reversed silently.
+
+---
+
+## DEC-001: Independent `mobile_app/` Backend & Codebase Boundary
+- **Date:** 2026-12-07
+- **Decision:** Keep all Flutter code, Supabase configuration, SQL migrations, Edge Functions, and documentation strictly independent and self-contained within `mobile_app/`. Never reference or copy from folders outside `mobile_app/`.
+- **Reason:** External folders outside `mobile_app/` are not implemented correctly and contain invalid/wrong Supabase setup.
+- **Alternatives Considered:** Reusing external Supabase URLs, keys, or schema references.
+- **Consequences:** `mobile_app/` configures Supabase via `--dart-define` / independent `mobile_app/supabase/migrations/` and owns its full schema cleanly.
+
+## DEC-002: 18-Table Relational PostgreSQL Schema with RLS
+- **Date:** 2026-12-07
+- **Decision:** Adopt the approved 18-table Supabase PostgreSQL architecture (6 user/institution/period tables, 8 separate category activity tables, 4 calculation/reporting/attachment tables) with RLS enforced on every user-facing table via `SECURITY DEFINER` helper functions.
+- **Reason:** Multi-institution, multi-staff carbon accounting requires strict tenant isolation, role/module permissions, auditability, and separation of raw activity measurements from calculated emissions.
+- **Alternatives Considered:** Storing all activities in a single generic JSON table or relying on client-side filtering.
+- **Consequences:** Cleaner SQL constraints, indexed queries, database-enforced tenant and module security, and reproducible `calculation_snapshots`.
+
+## DEC-003: Individual User Accounts (No Shared Institution Logins)
+- **Date:** 2026-12-07
+- **Decision:** Authenticate every person via individual Supabase Auth accounts (`auth.uid()`), connected to one or more institutions through `institution_members` and `institution_member_permissions`.
+- **Reason:** Enables per-user creator attribution (`created_by`, `updated_by`), role-based and category-level access control, and safe member deactivation without losing historical records.
+- **Alternatives Considered:** Shared institution email/password login.
+- **Consequences:** Requires an onboarding/invitation workflow (Phases 3–4) and `profiles` auto-provisioning (Phase 1).
+
+## DEC-004: Monthly Activity Records Inside Annual Reporting Periods
+- **Date:** 2026-12-07
+- **Decision:** Store monthly activity observations scoped to an `institution_id` and `reporting_period_id` (enforcing same-institution and date-range integrity), aggregating to annual reporting and monthly trend analytics.
+- **Reason:** Supports monthly operational tracking, period locking (`draft`/`active`/`closed`), and year-over-year comparisons without mixing periods.
+- **Alternatives Considered:** Storing only annual totals in memory.
+- **Consequences:** Activity queries filter by `(institution_id, reporting_period_id)` and support real monthly trend charts on the dashboard.
+
+## DEC-005: Centralized Versioned Emission Factors & Unfloored Mathematical Net
+- **Date:** 2026-12-07
+- **Decision:** Centralize all emission factors in `emission_factors` with source/unit/region/version traceability, keep raw measurements separate from calculated emissions, and preserve mathematical `net_emissions = gross_emissions - total_offsets` (allowing negative values when offsets exceed gross, distinct from any floored reporting view).
+- **Reason:** Prevents hardcoded factor drift across widgets, eliminates silent hiding of excess offsets, and enables reproducible audits via `calculation_snapshots`.
+- **Alternatives Considered:** Scattering constants in Dart models/widgets and clamping `netTons` to `0.0`.
+- **Consequences:** Phase 7 will resolve existing calculation bugs (LPG double-factor, Energy/Generator mixing, Paper overlap, net clamping) after explicit methodological sign-off.
+
+
+## DEC-006: Non-Overlapping Reporting Periods via Locked Trigger & Atomic Institution RPC
+- **Date:** 2026-12-07
+- **Decision:** Enforce non-overlapping `reporting_periods` using a `BEFORE INSERT OR UPDATE` trigger that locks the parent `institutions` row (`FOR UPDATE`) and checks inclusive `daterange(start_date, end_date, '[]') &&`, and provide a `SECURITY DEFINER` `create_institution(...)` RPC alongside the `AFTER INSERT` owner trigger.
+- **Reason:** Avoids `btree_gist` extension schema/search_path differences across PostgreSQL/Supabase setups and avoids the PostgreSQL `INSERT ... RETURNING` vs. `AFTER INSERT` trigger RLS conflict without weakening `institutions` `SELECT` RLS (`is_active_member(id)` only).
+- **Alternatives Considered:** `EXCLUDE USING gist` constraint; adding `created_by = auth.uid()` to `institutions` `SELECT` policy (rejected because deactivated creators would retain permanent read access).
+- **Consequences:** Institution creation from Flutter (Phase 3) will call `rpc('create_institution', ...)` while direct SQL inserts also remain protected.
