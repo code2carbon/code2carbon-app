@@ -7,25 +7,25 @@
 ---
 
 ## Current Phase & Task
-- **Current Phase:** Phase 2 — Real Supabase Authentication (`TESTING` — Register, `profiles` sync, Logout, Invalid Credentials, Login & Session Restore verified on device/Web; Password Reset recovery UI & `redirectTo` fix added and awaiting re-test)
-- **Current Task:** Re-test Password Reset flow with fixed Web `redirectTo` & Supabase URL Configuration, then approve Phase 3
-- **Next Recommended Action:** Verify Password Reset (after adding `http://localhost:**` to Supabase Redirect URLs & running on a fixed port like `--web-port=8080`), then commit Phase 2 and approve **Phase 3: Institution onboarding and workspace**.
+- **Current Phase:** Phase 3 — Institution Onboarding and Workspace (`IMPLEMENTED` — 27/27 unit & widget tests passing; live multi-user Supabase workspace test pending)
+- **Current Task:** Test institution onboarding, auto-owner assignment, reporting period creation, workspace switching, inactive-membership revocation, and cross-user isolation against live Supabase
+- **Next Recommended Action:** Run the Phase 3 multi-user checklist (User A creates institution, User B cannot access it), then approve **Phase 4: Staff invitations and permissions**.
 
 ---
 
 ## Current Architecture Summary
 - **Frontend:** Flutter (Dart SDK `^3.13.0`), feature-based structure (`lib/app/`, `lib/core/`, `lib/shared/`, `lib/features/`).
-- **State Management:** Singleton `ChangeNotifier` (`CalculatorEngine` for in-memory calculator; `AuthProvider` for real Supabase Auth state & session listening) and local widget `StatefulWidget` state (`DashboardScreen`, `NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
-- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart` using dedicated `mobile_app` project URL & publishable key (overridable via `--dart-define`). Phase 1 tables (1–6) and RLS policies are deployed and verified on Supabase. Real Supabase Auth (`AuthRepository`, `AuthService`, `AuthProvider`, `LoginScreen`, `RegisterScreen`, `AuthModalSheet`) is wired to Supabase Auth and `public.profiles`. Activity tables (7–18), institution onboarding, and activity repositories are not yet implemented.
-- **Persistence:** User auth session is persisted by Supabase Auth and restored on startup; `public.profiles` rows are fetched/ensured via `AuthRepository`. Legacy simulated `SharedPreferences` auth keys (`auth_user_email`, `auth_user_name`, `auth_user_institution`) are scrubbed on startup. Institutions, activities, calculations, and attachments remain in-memory until Phases 3–9.
+- **State Management:** Singleton `ChangeNotifier` (`CalculatorEngine` for in-memory calculator; `AuthProvider` for real Supabase Auth state; `WorkspaceProvider` for active institution & reporting period state) and local widget `StatefulWidget` state (`DashboardScreen`, `NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
+- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart`. Phase 1 tables (1–6) and RLS policies are verified on Supabase. Phase 2 Supabase Auth (`AuthRepository`, `AuthService`, `AuthProvider`) and Phase 3 Institution Onboarding & Workspace (`InstitutionRepository`, `InstitutionService`, `WorkspaceProvider`, `InstitutionOnboardingScreen`, `WorkspaceSwitcherSheet`, `WorkspaceContextBar`) are wired to Supabase. Activity tables (7–18) and activity repositories are not yet implemented.
+- **Persistence:** User auth session is persisted by Supabase Auth; institutions, memberships, and reporting periods are persisted in Supabase PostgreSQL; only selected workspace preference IDs (`active_institution_id_<userId>`, `active_period_id_<instId>`) are stored in `SharedPreferences`. Activity ledgers and attachments remain in-memory until Phases 5–9.
 
 ---
 
 ## Phase Completion Summary
-- **Overall Completion:** Phase 2 of 12 implemented (Phase 0–1 verified; Phase 2 unit/widget tests passed, live Auth manual check pending)
+- **Overall Completion:** Phase 3 of 12 implemented (Phase 0–1 verified; Phase 2 auth verified except Password Reset re-test deferred; Phase 3 unit/widget tests passed, live multi-user test pending)
 - **Completed Phases:** Phase 0 (`VERIFIED`), Phase 1 (`VERIFIED` in Supabase)
-- **In-Progress Tasks:** Phase 2 (`IMPLEMENTED` — awaiting manual end-to-end Supabase Auth check)
-- **Pending Phases:** Phases 3–12
+- **In-Progress Tasks:** Phase 2 (`TESTING` — Password Reset re-test deferred), Phase 3 (`IMPLEMENTED` — awaiting live multi-user verification)
+- **Pending Phases:** Phases 4–12
 - **Blocked Tasks:** None
 
 ---
@@ -46,5 +46,5 @@
 ## Important Notes
 - **Scope Rule:** Only `mobile_app/` is authoritative. External folders outside `mobile_app/` must **not** be referenced for Supabase configuration, schema, or backend code.
 - **Unstaged Changes Preserved:** Local unstaged edits in `IMPLEMENTATION_PLAN.md`, `lib/core/constants/api_constants.dart`, and `lib/main.dart` were intentionally kept uncommitted per user instruction.
-- **Test Baseline:** `flutter test` passes 22/22 tests (`test/auth_test.dart`: 7/7, `test/widget_test.dart`: 15/15).
+- **Test Baseline:** `flutter test` passes 27/27 tests (`test/institution_test.dart`: 5/5, `test/auth_test.dart`: 7/7, `test/widget_test.dart`: 15/15).
 

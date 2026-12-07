@@ -58,6 +58,15 @@ lib/
     home/
       screens/home_screen.dart
       widgets/                       # 9 static landing widgets
+    institutions/
+      models/institution_model.dart  # Institution, InstitutionMembership, ReportingPeriod, CreateInstitutionInput
+      repositories/institution_repository.dart # Active memberships, create_institution RPC, reporting_periods queries
+      services/institution_service.dart        # Validation, fiscal year defaults, error mapping
+      providers/workspace_provider.dart        # Active workspace state, switcher, inactive membership detection
+      screens/institution_onboarding_screen.dart # Create Institution or Join with Invite onboarding
+      widgets/
+        workspace_context_bar.dart
+        workspace_switcher_sheet.dart
     planner/
       models/initiative_model.dart
       screens/net_zero_planner_screen.dart # Uses hardcoded 82.5 tCO2e baseline
@@ -71,7 +80,7 @@ lib/
 
 **Target layers not yet implemented:**
 - `core/utils/`
-- `features/institutions/`, `features/members/`
+- `features/members/`
 - `repositories/` and `providers/` in calculator, dashboard, planner, and reports features
 
 ---
@@ -82,6 +91,7 @@ lib/
 - **SQL Migrations (`mobile_app/supabase/migrations/`):**
   - `202612070001_phase1_core_tables_and_triggers.sql`: Defines Tables 1–6 (`profiles`, `institutions`, `institution_members`, `institution_invitations`, `institution_member_permissions`, `reporting_periods`), foreign keys, constraints, indexes, `updated_at` triggers, `on_auth_user_created` (`handle_new_user`), `trg_institutions_auto_owner` (`handle_new_institution`), active-owner constraint trigger, and non-overlapping period trigger.
   - `202612070002_phase1_rls_and_helpers.sql`: Enables RLS on Tables 1–6, defines `SECURITY DEFINER` helper functions (`is_active_member`, `has_role`, `shares_active_institution`, `can_access_module`, `can_manage_member_permissions`), provides `create_institution(...)` RPC, and enforces granular RLS policies.
+  - `202612070003_fix_institution_creation_and_rls_grants.sql`: Grants explicit `authenticated` table privileges, makes `prevent_overlapping_reporting_periods()` `SECURITY DEFINER`, and adds atomic `create_institution_with_period(...)` RPC.
 - **Not Yet Implemented:** Activity tables (7–14), calculation/report tables (15–18), Storage buckets/policies, and institution/activity repositories.
 
 ---
@@ -89,6 +99,7 @@ lib/
 ## 3. State Management & Data Flow (Current)
 1. **Navigation:** `CarbonTrackApp` → `SplashScreen` → `MainNavigationShell` (`IndexedStack` with Home, Planner, Dashboard, Calculator, plus Drawer actions for EcoBot, ESG Audit Simulator, and PDF Preview).
 2. **Authentication Flow (Real Supabase Auth):** `AuthModalSheet` / `LoginScreen` / `RegisterScreen` → `AuthFormContent` → `AuthProvider` (`ChangeNotifier` + `onAuthStateChange` stream listener) → `AuthService` (validation & error mapping) → `AuthRepository` (Supabase Auth & `public.profiles` sync by `auth.users.id`). Session persistence and restoration happen via Supabase Auth; legacy fake `SharedPreferences` keys are removed on init.
+3. **Institution & Workspace Flow (Phase 3):** When `AuthProvider.isLoggedIn` becomes true, `MainNavigationShell` invokes `WorkspaceProvider.syncWithAuth()` which fetches active `institution_members` joined with `institutions`. Users with zero active memberships see `InstitutionOnboardingScreen` (Create Institution via `create_institution` RPC + initial `reporting_periods` row, or Join with Invite). Active workspaces display `WorkspaceContextBar` and `WorkspaceSwitcherSheet`, store only selected preference IDs (`active_institution_id_<userId>`, `active_period_id_<instId>`), and detect deactivated memberships on refresh.
 3. **Calculator & Calculation Flow (In-Memory):**
    - `CalculatorEngine()` singleton initializes hardcoded sample data in `_loadDefaults()`.
    - Ledger widgets directly mutate fields on row model instances (`VehicleRow`, `EnergyRow`, etc.) and call `_engine.refresh()`.

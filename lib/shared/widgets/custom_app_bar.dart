@@ -3,6 +3,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../features/auth/models/auth_user.dart';
 import '../../features/auth/providers/auth_provider.dart';
+import '../../features/institutions/providers/workspace_provider.dart';
+import '../../features/institutions/widgets/workspace_switcher_sheet.dart';
 
 /// Top App Bar matching CarbonTrack Logo & Responsive Actions
 /// Guaranteed zero overlap on all mobile screen widths (320px to tablets)
@@ -84,7 +86,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        user.institution,
+                        WorkspaceProvider().activeInstitution?.name ??
+                            user.institution,
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.textSecondary,
                         ),
@@ -119,7 +122,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Institutional Scope 1-3 Assessor Session Active',
+                      WorkspaceProvider().activeRole != null
+                          ? 'Active Role: ${WorkspaceProvider().activeRole!.toUpperCase()}'
+                          : 'Institutional Scope 1-3 Assessor Session Active',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.primaryDark,
                         fontWeight: FontWeight.w600,
@@ -129,10 +134,35 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            if (WorkspaceProvider().hasActiveWorkspace) ...[
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => const WorkspaceSwitcherSheet(),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.apartment_rounded, size: 18),
+                label: const Text('Switch Institution / Period'),
+              ),
+            ],
+            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () async {
                 await AuthProvider().signOut();
+                WorkspaceProvider().reset();
                 if (ctx.mounted) Navigator.pop(ctx);
               },
               style: OutlinedButton.styleFrom(

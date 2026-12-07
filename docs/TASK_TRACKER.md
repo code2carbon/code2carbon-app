@@ -30,10 +30,10 @@
 - [x] Remove simulated `SharedPreferences` auth, fake Google login, and demo-assessor login (`VERIFIED` in `test/auth_test.dart`)
 
 ## 4. Institution Management & Workspace
-- [ ] Post-login membership check & onboarding screen (Create or Join) (`NOT STARTED`)
-- [ ] Institution creation form saved to Supabase + initial reporting period (`NOT STARTED`)
-- [ ] Active institution & reporting period workspace switcher (`NOT STARTED`)
-- [ ] Inactive membership handling & access revocation (`NOT STARTED`)
+- [x] Post-login membership check & onboarding screen (Create or Join) (`IMPLEMENTED` — live multi-user test pending)
+- [x] Institution creation form saved to Supabase + initial reporting period (`IMPLEMENTED` — live test pending)
+- [x] Active institution & reporting period workspace switcher (`IMPLEMENTED` — live test pending)
+- [x] Inactive membership handling & access revocation (`IMPLEMENTED` — live test pending)
 
 ## 5. Staff Invitations & Permissions
 - [ ] Server-side secure invitation creation (Edge Function or `SECURITY DEFINER` RPC) (`NOT STARTED`)

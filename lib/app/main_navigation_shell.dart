@@ -8,6 +8,10 @@ import '../features/chatbot/widgets/ecobot_chat_drawer.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../features/dashboard/widgets/esg_audit_simulator_sheet.dart';
 import '../features/home/screens/home_screen.dart';
+import '../features/institutions/providers/workspace_provider.dart';
+import '../features/institutions/screens/institution_onboarding_screen.dart';
+import '../features/institutions/widgets/workspace_context_bar.dart';
+import '../features/institutions/widgets/workspace_switcher_sheet.dart';
 import '../features/planner/screens/net_zero_planner_screen.dart';
 import '../features/reports/screens/pdf_preview_screen.dart';
 import '../shared/widgets/custom_app_bar.dart';
@@ -24,23 +28,51 @@ class MainNavigationShell extends StatefulWidget {
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _currentIndex = 0;
   final _authProvider = AuthProvider();
+  final _workspaceProvider = WorkspaceProvider();
   bool _recoverySheetShown = false;
 
   @override
   void initState() {
     super.initState();
     _authProvider.addListener(_onAuthStateUpdated);
-    _authProvider.init();
+    _workspaceProvider.addListener(_onWorkspaceUpdated);
+    _initSessionAndWorkspace();
+  }
+
+  Future<void> _initSessionAndWorkspace() async {
+    await _authProvider.init();
+    await _workspaceProvider.syncWithAuth(_authProvider);
   }
 
   @override
   void dispose() {
     _authProvider.removeListener(_onAuthStateUpdated);
+    _workspaceProvider.removeListener(_onWorkspaceUpdated);
     super.dispose();
+  }
+
+  void _onWorkspaceUpdated() {
+    if (!mounted) return;
+    final deactivated = _workspaceProvider.deactivationMessage;
+    if (deactivated != null) {
+      _workspaceProvider.clearDeactivationMessage();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(deactivated),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      });
+    }
   }
 
   void _onAuthStateUpdated() {
     if (!mounted) return;
+    _workspaceProvider.syncWithAuth(_authProvider);
     final linkErr = _authProvider.recoveryLinkError;
     if (linkErr != null) {
       _authProvider.clearRecoveryLinkError();
@@ -114,89 +146,143 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  void _showWorkspaceSwitcher() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => const WorkspaceSwitcherSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.lightBg,
-      appBar: CustomAppBar(
-        onOpenEcoBot: _showEcoBotModal,
-        onOpenLogin: _showLoginDialog,
-      ),
-      drawer: _buildAppDrawer(),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          HomeScreen(
-            onNavigateToCalculator: () => _onTabTapped(3),
+    return ListenableBuilder(
+      listenable: Listenable.merge([_authProvider, _workspaceProvider]),
+      builder: (context, _) {
+        final isLoggedIn = _authProvider.isLoggedIn;
+        final isCheckingWorkspace = isLoggedIn &&
+            _workspaceProvider.isLoading &&
+            !_workspaceProvider.hasLoadedOnce;
+        final needsOnboarding = isLoggedIn && _workspaceProvider.needsOnboarding;
+
+        return Scaffold(
+          backgroundColor: AppColors.lightBg,
+          appBar: CustomAppBar(
+            onOpenEcoBot: _showEcoBotModal,
+            onOpenLogin: _showLoginDialog,
           ),
-          const NetZeroPlannerScreen(),
-          DashboardScreen(
-            onNavigateToCalculator: () => _onTabTapped(3),
-          ),
-          CalculatorScreen(
-            onOpenPdfReport: _openPdfPreview,
-          ),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: AppColors.borderSubtle.withValues(alpha: 0.6),
-              width: 1,
-            ),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: _onTabTapped,
-            backgroundColor: Colors.white,
-            elevation: 0,
-            indicatorColor: AppColors.primaryLight,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-                label: 'Home',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.trending_down_outlined),
-                selectedIcon: Icon(Icons.trending_down_rounded, color: AppColors.primary),
-                label: 'Planner',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.bar_chart_outlined),
-                selectedIcon: Icon(Icons.bar_chart_rounded, color: AppColors.primary),
-                label: 'Dashboard',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calculate_outlined),
-                selectedIcon: Icon(Icons.calculate_rounded, color: AppColors.primary),
-                label: 'Calculator',
-              ),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButton: _currentIndex == 0
-          ? FloatingActionButton.extended(
-              onPressed: () => _onTabTapped(3),
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 3,
-              extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              icon: const Icon(Icons.calculate_rounded, size: 19),
-              label: Text(
-                'Open Calculator',
-                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13.5),
-              ),
-            )
-          : null,
+          drawer: _buildAppDrawer(),
+          body: isCheckingWorkspace
+              ? const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('Loading institution workspace...'),
+                    ],
+                  ),
+                )
+              : needsOnboarding
+                  ? const InstitutionOnboardingScreen(allowClose: false)
+                  : Column(
+                      children: [
+                        if (isLoggedIn && _workspaceProvider.hasActiveWorkspace)
+                          WorkspaceContextBar(
+                            onOpenSwitcher: _showWorkspaceSwitcher,
+                          ),
+                        Expanded(
+                          child: IndexedStack(
+                            index: _currentIndex,
+                            children: [
+                              HomeScreen(
+                                onNavigateToCalculator: () => _onTabTapped(3),
+                              ),
+                              const NetZeroPlannerScreen(),
+                              DashboardScreen(
+                                onNavigateToCalculator: () => _onTabTapped(3),
+                              ),
+                              CalculatorScreen(
+                                onOpenPdfReport: _openPdfPreview,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+          bottomNavigationBar: (isCheckingWorkspace || needsOnboarding)
+              ? null
+              : Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      top: BorderSide(
+                        color: AppColors.borderSubtle.withValues(alpha: 0.6),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: NavigationBar(
+                      selectedIndex: _currentIndex,
+                      onDestinationSelected: _onTabTapped,
+                      backgroundColor: Colors.white,
+                      elevation: 0,
+                      indicatorColor: AppColors.primaryLight,
+                      labelBehavior:
+                          NavigationDestinationLabelBehavior.alwaysShow,
+                      destinations: const [
+                        NavigationDestination(
+                          icon: Icon(Icons.home_outlined),
+                          selectedIcon:
+                              Icon(Icons.home_rounded, color: AppColors.primary),
+                          label: 'Home',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.trending_down_outlined),
+                          selectedIcon: Icon(Icons.trending_down_rounded,
+                              color: AppColors.primary),
+                          label: 'Planner',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.bar_chart_outlined),
+                          selectedIcon: Icon(Icons.bar_chart_rounded,
+                              color: AppColors.primary),
+                          label: 'Dashboard',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.calculate_outlined),
+                          selectedIcon: Icon(Icons.calculate_rounded,
+                              color: AppColors.primary),
+                          label: 'Calculator',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+          floatingActionButton:
+              (!isCheckingWorkspace && !needsOnboarding && _currentIndex == 0)
+                  ? FloatingActionButton.extended(
+                      onPressed: () => _onTabTapped(3),
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 3,
+                      extendedPadding:
+                          const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
+                      icon: const Icon(Icons.calculate_rounded, size: 19),
+                      label: Text(
+                        'Open Calculator',
+                        style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w700, fontSize: 13.5),
+                      ),
+                    )
+                  : null,
+        );
+      },
     );
   }
 
@@ -208,11 +294,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           children: [
             // Brand & User Profile Header
             ListenableBuilder(
-              listenable: AuthProvider(),
+              listenable: Listenable.merge([_authProvider, _workspaceProvider]),
               builder: (context, _) {
-                final auth = AuthProvider();
+                final auth = _authProvider;
                 final user = auth.currentUser;
                 final isLoggedIn = auth.isLoggedIn;
+                final activeInst = _workspaceProvider.activeInstitution;
+                final subtitle = !isLoggedIn
+                    ? 'Tap to sign in'
+                    : (activeInst != null
+                        ? '${activeInst.name} (${(_workspaceProvider.activeRole ?? 'member').toUpperCase()})'
+                        : 'Setup Institution Workspace');
 
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -264,6 +356,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           Navigator.pop(context);
                           if (!isLoggedIn) {
                             _showLoginDialog();
+                          } else if (_workspaceProvider.hasActiveWorkspace) {
+                            _showWorkspaceSwitcher();
                           }
                         },
                         borderRadius: BorderRadius.circular(12),
@@ -301,7 +395,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     Text(
-                                      isLoggedIn ? user.institution : 'Tap to sign in',
+                                      subtitle,
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: isLoggedIn ? AppColors.textSecondary : AppColors.primary,

@@ -53,3 +53,10 @@ Each significant decision is recorded here with context, alternatives, and conse
 - **Reason:** Keeps Supabase/database calls out of UI widgets, enables unit/widget testing without crashing when `Supabase.initialize` is not called, and removes all simulated auth flows cleanly.
 - **Alternatives Considered:** Calling `Supabase.instance.client` directly inside `AuthModalSheet` or keeping simulated fallback logic inside `AuthService`.
 - **Consequences:** Clean separation ready for Phase 3 (`institutions` & `members`) and reliable widget tests (`21/21` passing).
+
+## DEC-008: Workspace Preference Persistence vs. Server-Side Truth
+- **Date:** 2026-12-07
+- **Decision:** Persist only non-sensitive workspace selector IDs (`active_institution_id_<userId>` and `active_period_id_<institutionId>`) in `SharedPreferences`, while fetching all institution details, roles, active status, and reporting periods fresh from Supabase on login/refresh/switch.
+- **Reason:** Preserves the user's active workspace across app restarts without caching stale tenant data or trusting client-stored roles/memberships, and immediately revokes UI access when a membership becomes `inactive` in PostgreSQL.
+- **Alternatives Considered:** Caching full institution JSON or memberships in `SharedPreferences`.
+- **Consequences:** Workspace switching always clears previous institution state first and loads only the newly selected institution's data.

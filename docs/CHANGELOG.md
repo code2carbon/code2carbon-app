@@ -80,3 +80,32 @@ All notable changes in `mobile_app/` are documented per phase.
 - Added `redirectTo: kIsWeb ? Uri.base.origin : null` in `AuthService.resetPassword()`, `AuthChangeEvent.passwordRecovery` handling in `AuthProvider`, `SetNewPasswordSheet` (`updateUser(UserAttributes(password: ...))`), optional recovery OTP verification (`verifyOTP` with `OtpType.recovery`), and Web `otp_expired` query/fragment error detection.
 - Executed `flutter analyze` (0 errors, 10 pre-existing unrelated lints) and `flutter test` (`22/22` passed: `test/auth_test.dart` 7/7, `test/widget_test.dart` 15/15).
 - Live verified by user: Registration, Supabase Auth UUID + `public.profiles` row creation, Logout, Invalid Credentials error banner, and Login + Session Restore across restart. Password Reset re-test pending.
+
+## [Phase 3] — Institution Onboarding and Workspace (2026-12-07)
+
+### Added
+- `lib/features/institutions/models/institution_model.dart` (`Institution`, `InstitutionMembership`, `ReportingPeriod`, `CreateInstitutionInput`).
+- `lib/features/institutions/repositories/institution_repository.dart` (active membership queries, `create_institution` RPC + initial `reporting_periods` creation, period queries).
+- `lib/features/institutions/services/institution_service.dart` (form/number/date validation, fiscal-year defaults, RLS/overlap error mapping).
+- `lib/features/institutions/providers/workspace_provider.dart` (active workspace management, institution/period switching, preference persistence, inactive-membership detection).
+- `lib/features/institutions/screens/institution_onboarding_screen.dart` (**Create Institution** and **Join with Invite** onboarding UI).
+- `lib/features/institutions/widgets/workspace_switcher_sheet.dart` and `lib/features/institutions/widgets/workspace_context_bar.dart`.
+- `test/institution_test.dart` (5 unit & widget tests for models, validation, fiscal year helper, error mapping, onboarding UI, and context bar).
+
+### Changed
+- `lib/app/main_navigation_shell.dart`: Wired `WorkspaceProvider` to `AuthProvider`; shows loading indicator while checking memberships, shows `InstitutionOnboardingScreen` when a logged-in user has 0 active institutions, displays `WorkspaceContextBar` when active, surfaces membership deactivation alerts, and updates drawer header with active institution & role.
+- `lib/shared/widgets/custom_app_bar.dart`: Displays active institution & role in the user profile sheet, adds **Switch Institution / Period** action, and resets `WorkspaceProvider` on sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 3 files (10 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 27/27 passed (`test/institution_test.dart` 5/5, `test/auth_test.dart` 7/7, `test/widget_test.dart` 15/15).
+- Live multi-user Supabase workspace test (User A creates institution & is owner; User B cannot see it; inactive membership revocation): **Pending manual device verification**.
+
+### Git Commit
+- Pending user verification and approval.
+
+### Phase 3 Atomic RPC & RLS Grant Fix (2026-12-07)
+- Added `supabase/migrations/202612070003_fix_institution_creation_and_rls_grants.sql` (`GRANT SELECT, INSERT, UPDATE, DELETE` on Tables 1–6 to `authenticated`, `SECURITY DEFINER` on `prevent_overlapping_reporting_periods()`, and atomic `create_institution_with_period(...)` RPC).
+- Updated `InstitutionRepository.createInstitutionWithInitialPeriod` to call `create_institution_with_period` so institution + owner membership + initial reporting period commit in one transaction.
+- Updated `InstitutionService.mapErrorMessage` to surface exact PostgREST error details and updated `test/institution_test.dart`.
+- Executed `flutter analyze` (0 errors, 10 pre-existing lints) and `flutter test` (`27/27` passed).
