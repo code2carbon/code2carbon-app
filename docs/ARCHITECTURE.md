@@ -45,12 +45,15 @@ lib/
     calculator/
       models/
         institution_profile.dart
-        ledger_models.dart           # Legacy in-memory models (Energy..Waste + guest preview)
+        ledger_models.dart           # Legacy in-memory models (Generator..Waste + guest preview)
+        energy_activity_model.dart   # Phase 6 DB-backed EnergyActivity & EnergyActivityInput
         vehicle_activity_model.dart  # Phase 5 DB-backed VehicleActivity & VehicleActivityInput
       providers/
+        energy_provider.dart         # Workspace-scoped EnergyProvider (Supabase CRUD)
         vehicle_provider.dart        # Workspace-scoped VehicleProvider (Supabase CRUD)
       repositories/
         activity_repository_base.dart # Reusable period-scoped Supabase CRUD & error mapper
+        energy_repository.dart        # `energy_activities` queries
         vehicle_repository.dart       # `vehicle_activities` queries
       screens/calculator_screen.dart
       services/
@@ -111,7 +114,8 @@ lib/
   - `202612080001_phase4_invitations_and_permissions.sql`: Enables `pgcrypto`, adds `get_my_module_permissions`, `get_institution_members_details`, `create_staff_invitation`, `accept_institution_invitation`, and `get_my_pending_invitations` `SECURITY DEFINER` RPCs.
   - `202612080002_phase4_viewer_cap_and_role_sync.sql`: Caps `viewer` strictly to read-only in `can_access_module()` and clears stale custom overrides on role changes (`trg_reset_permissions_on_role_change`).
   - `202612080003_phase5_activity_integrity_and_vehicles.sql`: Adds reusable `validate_activity_period_and_audit()` trigger function and Table #7 (`vehicle_activities`) with indexes, integrity triggers, grants, and module-level RLS policies.
-- **Not Yet Implemented:** Activity tables (8–14), calculation/report tables (15–18), Storage buckets/policies, and remaining activity repositories.
+  - `202612080004_phase6_energy_activities.sql`: Adds Table #8 (`energy_activities`) excluding `diesel-generator`, with indexes, integrity triggers, grants, and module-level RLS policies.
+- **Not Yet Implemented:** Activity tables (9–14), calculation/report tables (15–18), Storage buckets/policies, and remaining activity repositories.
 
 ---
 

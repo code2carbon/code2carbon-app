@@ -167,3 +167,19 @@ All notable changes in `mobile_app/` are documented per phase.
 
 ### Git Commit
 - Pending user verification and approval.
+
+## [Phase 6 — Category 1/7: Energy] — Electricity & Energy CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080004_phase6_energy_activities.sql`: Table #8 (`energy_activities`) with CHECK constraint excluding `diesel-generator`, indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'energy'`).
+- `lib/features/calculator/models/energy_activity_model.dart`, `lib/features/calculator/repositories/energy_repository.dart`, `lib/features/calculator/providers/energy_provider.dart`.
+- `test/energy_activity_test.dart` (4 unit & widget tests for model parsing, `diesel-generator` exclusion, payload normalization, workspace guards, and `EnergyLedgerWidget`).
+
+### Changed
+- `lib/features/calculator/widgets/energy_ledger_widget.dart`: Connected directly to `EnergyProvider` & Supabase when in an active workspace, removed `diesel-generator` from Energy sources, and added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states.
+- `lib/app/main_navigation_shell.dart`: Synced `EnergyProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Energy files (8 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 40/40 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase Energy CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.

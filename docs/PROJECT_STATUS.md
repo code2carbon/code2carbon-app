@@ -7,25 +7,25 @@
 ---
 
 ## Current Phase & Task
-- **Current Phase:** Phase 5 — Common Activity Architecture and Vehicle CRUD (`IMPLEMENTED` — 36/36 unit & widget tests passing; live Supabase vehicle CRUD & RLS test pending)
-- **Current Task:** Apply `202612080003_phase5_activity_integrity_and_vehicles.sql` in Supabase SQL Editor and test Vehicle Create/Read/Update/Delete, multi-member sharing, and unrelated-user isolation
-- **Next Recommended Action:** Run migration `202612080003`, complete the Phase 5 vehicle CRUD checklist, then approve **Phase 6: Remaining activity categories**.
+- **Current Phase:** Phase 6 — Remaining Activity Categories (`IN PROGRESS` — Category 1/7 **Energy** `IMPLEMENTED`, 40/40 automated tests passing; live Energy CRUD & RLS verification pending)
+- **Current Task:** Apply `202612080004_phase6_energy_activities.sql` in Supabase SQL Editor and verify Energy insert, fetch, update, delete, RLS, and multi-user visibility before starting Category 2 (Generators)
+- **Next Recommended Action:** Run migration `202612080004`, verify Energy CRUD & RLS live, then approve moving to **Category 2/7: Generators (`generator_activities`)**.
 
 ---
 
 ## Current Architecture Summary
 - **Frontend:** Flutter (Dart SDK `^3.13.0`), feature-based structure (`lib/app/`, `lib/core/`, `lib/shared/`, `lib/features/`).
-- **State Management:** Singleton `ChangeNotifier` (`AuthProvider`, `WorkspaceProvider`, `VehicleProvider` for Supabase-backed vehicles, plus `CalculatorEngine` for non-migrated categories & guest preview) and local widget `StatefulWidget` state (`DashboardScreen`, `NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
-- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart`. Phases 1–4 tables (1–6), triggers, and RPCs are verified on Supabase. Phase 5 adds the shared `validate_activity_period_and_audit()` trigger, Table #7 (`vehicle_activities`) + RLS, `ActivityRepositoryBase`, `ActivityValidators`, `VehicleRepository`, and `VehicleProvider` wired directly to `VehicleLedgerWidget`. Activity tables 8–18 are not yet implemented.
-- **Persistence:** User auth sessions, institutions, memberships, permissions, reporting periods, and `vehicle_activities` are persisted in Supabase PostgreSQL. Categories 8–14 (energy, generator, LPG, paper, solar, tree, waste) and attachments remain in-memory until Phases 6 & 9.
+- **State Management:** Singleton `ChangeNotifier` (`AuthProvider`, `WorkspaceProvider`, `VehicleProvider`, `EnergyProvider`, plus `CalculatorEngine` for remaining non-migrated categories & guest preview) and local widget `StatefulWidget` state (`DashboardScreen`, `NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
+- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart`. Phases 1–5 tables (1–7), triggers, and RPCs are verified on Supabase. Phase 6 Category 1 (`energy_activities` #8 + RLS + `EnergyRepository` + `EnergyProvider` wired to `EnergyLedgerWidget`) is implemented. Activity tables 9–18 are not yet implemented.
+- **Persistence:** User auth sessions, institutions, memberships, permissions, reporting periods, `vehicle_activities`, and `energy_activities` are persisted in Supabase PostgreSQL. Remaining categories 9–14 (generator, LPG, paper, solar, tree, waste) and attachments remain in-memory until subsequent Phase 6 steps & Phase 9.
 
 ---
 
 ## Phase Completion Summary
-- **Overall Completion:** Phase 5 of 12 implemented (Phases 0, 1, 3, 4 verified; Phase 2 Password Reset re-test deferred; Phase 5 automated tests passed, live CRUD test pending)
-- **Completed Phases:** Phase 0 (`VERIFIED`), Phase 1 (`VERIFIED`), Phase 3 (`VERIFIED`), Phase 4 (`VERIFIED`)
-- **In-Progress Tasks:** Phase 2 (`TESTING` — Password Reset re-test deferred), Phase 5 (`IMPLEMENTED` — awaiting live vehicle CRUD & RLS verification)
-- **Pending Phases:** Phases 6–12
+- **Overall Completion:** Phase 6 Category 1/7 implemented (Phases 0, 1, 3, 4, 5 verified; Phase 2 Password Reset re-test deferred; Phase 6 Energy automated tests passed, live CRUD test pending)
+- **Completed Phases:** Phase 0 (`VERIFIED`), Phase 1 (`VERIFIED`), Phase 3 (`VERIFIED`), Phase 4 (`VERIFIED`), Phase 5 (`VERIFIED`)
+- **In-Progress Tasks:** Phase 2 (`TESTING` — Password Reset re-test deferred), Phase 6 (`IN PROGRESS` — Category 1/7 Energy awaiting live verification)
+- **Pending Phases:** Phases 7–12
 - **Blocked Tasks:** None
 
 ---
@@ -46,5 +46,5 @@
 ## Important Notes
 - **Scope Rule:** Only `mobile_app/` is authoritative. External folders outside `mobile_app/` must **not** be referenced for Supabase configuration, schema, or backend code.
 - **Unstaged Changes Preserved:** Local unstaged edits in `IMPLEMENTATION_PLAN.md`, `lib/core/constants/api_constants.dart`, and `lib/main.dart` were intentionally kept uncommitted per user instruction.
-- **Test Baseline:** `flutter test` passes 36/36 tests (`test/auth_test.dart`: 7/7, `test/institution_test.dart`: 5/5, `test/members_test.dart`: 4/4, `test/vehicle_activity_test.dart`: 5/5, `test/widget_test.dart`: 15/15).
+- **Test Baseline:** `flutter test` passes 40/40 tests (`test/auth_test.dart`: 7/7, `test/institution_test.dart`: 5/5, `test/members_test.dart`: 4/4, `test/vehicle_activity_test.dart`: 5/5, `test/energy_activity_test.dart`: 4/4, `test/widget_test.dart`: 15/15).
 

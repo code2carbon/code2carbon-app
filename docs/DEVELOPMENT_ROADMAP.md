@@ -40,14 +40,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Multi-account tests (owner, scoped editor, viewer, inactive member).
 
 ## Phase 5: Common Activity Architecture and Vehicle CRUD
-- **Status:** `IMPLEMENTED` *(36/36 unit & widget tests passed; live Supabase vehicle CRUD & RLS test pending after running `202612080003_phase5_activity_integrity_and_vehicles.sql`)*
+- **Status:** `VERIFIED` *(Verified live: Vehicle CRUD, period creation fix, multi-member sharing, and RLS)*
 - **Dependencies:** Phase 4
 - **Description:** Reusable activity repository/provider/validation pattern; `vehicle_activities` migration, RLS, model, repository, and form integration with `auth.uid()` attribution and institution/period scoping.
 - **Completion Criteria:** Vehicle form reads/writes directly to Supabase.
 - **Testing Requirements:** CRUD persistence, refresh, multi-member visibility, unauthorized rejection.
 
 ## Phase 6: Remaining Activity Categories
-- **Status:** `NOT STARTED`
+- **Status:** `IN PROGRESS` *(Category 1/7 Energy `IMPLEMENTED` — 40/40 tests passing; live verification pending before Category 2 Generator)*
 - **Dependencies:** Phase 5
 - **Description:** Implement migrations, RLS, indexes, models, repositories, and form wiring one category at a time for: Energy (`energy_activities`), Generator (`generator_activities`), LPG (`lpg_activities`), Paper (`paper_activities`), Solar (`solar_activities`), Trees (`tree_activities`), and Waste (`waste_activities`).
 - **Completion Criteria:** All 7 categories verified individually for CRUD, RLS, and multi-user visibility.

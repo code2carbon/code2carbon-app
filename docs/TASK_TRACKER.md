@@ -42,9 +42,9 @@
 - [x] Module/category-level permission enforcement in Flutter UI & RLS (`VERIFIED` live)
 
 ## 6. Activity Modules (CRUD + Supabase Persistence)
-- [x] Common activity repository/provider/validation pattern (`IMPLEMENTED` — live test pending)
-- [x] Vehicles (`vehicle_activities`) (`IMPLEMENTED` — live CRUD & RLS test pending)
-- [ ] Energy (`energy_activities`) — exclude diesel generator (`NOT STARTED`)
+- [x] Common activity repository/provider/validation pattern (`VERIFIED` live)
+- [x] Vehicles (`vehicle_activities`) (`VERIFIED` live)
+- [x] Energy (`energy_activities`) — exclude diesel generator (`IMPLEMENTED` — live CRUD & RLS test pending)
 - [ ] Generators (`generator_activities`) (`NOT STARTED`)
 - [ ] LPG (`lpg_activities`) — fix `'faculty-dining'` preset mismatch (`NOT STARTED`)
 - [ ] Paper (`paper_activities`) — prevent student/dept double-counting (`NOT STARTED`)
