@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../members/screens/team_management_screen.dart';
 import '../providers/workspace_provider.dart';
 import '../screens/institution_onboarding_screen.dart';
 import '../services/institution_service.dart';
@@ -273,31 +274,94 @@ class WorkspaceSwitcherSheet extends StatelessWidget {
                 ],
 
                 const SizedBox(height: 18),
-                OutlinedButton.icon(
+                ElevatedButton.icon(
                   onPressed: () {
                     Navigator.pop(context);
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const InstitutionOnboardingScreen(
-                          allowClose: true,
-                        ),
+                        builder: (_) => const TeamManagementScreen(),
                       ),
                     );
                   },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryDark,
-                    side: const BorderSide(color: AppColors.primary),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.add_business_outlined, size: 18),
-                  label: const Text(
-                    'Create Another Institution',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  icon: const Icon(Icons.groups_rounded, size: 18),
+                  label: Text(
+                    workspace.canManageMembers
+                        ? 'Team, Invites & Permissions'
+                        : 'View Team Members',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const InstitutionOnboardingScreen(
+                                allowClose: true,
+                                initialTab: OnboardingTab.join,
+                              ),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.secondary,
+                          side: const BorderSide(color: AppColors.secondary),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.vpn_key_outlined, size: 17),
+                        label: const Text(
+                          'Join with Invite',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const InstitutionOnboardingScreen(
+                                allowClose: true,
+                              ),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primaryDark,
+                          side: const BorderSide(color: AppColors.primary),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_business_outlined, size: 17),
+                        label: const Text(
+                          'New Institution',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

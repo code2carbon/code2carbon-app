@@ -67,6 +67,15 @@ lib/
       widgets/
         workspace_context_bar.dart
         workspace_switcher_sheet.dart
+    members/
+      models/member_models.dart    # AppModule, ModulePermission, InstitutionMemberDetail, StaffInvitation, PendingInviteNotice
+      repositories/member_repository.dart # RPCs & queries for invitations, member directory, and permission overrides
+      services/member_service.dart        # Role invite rules, default permissions matrix, validation, error mapping
+      providers/members_provider.dart     # Team & invitation management state
+      screens/team_management_screen.dart # Members directory, invites tab, role/status management
+      widgets/
+        invite_staff_dialog.dart
+        member_permissions_sheet.dart
     planner/
       models/initiative_model.dart
       screens/net_zero_planner_screen.dart # Uses hardcoded 82.5 tCO2e baseline
@@ -80,7 +89,6 @@ lib/
 
 **Target layers not yet implemented:**
 - `core/utils/`
-- `features/members/`
 - `repositories/` and `providers/` in calculator, dashboard, planner, and reports features
 
 ---
@@ -92,14 +100,17 @@ lib/
   - `202612070001_phase1_core_tables_and_triggers.sql`: Defines Tables 1–6 (`profiles`, `institutions`, `institution_members`, `institution_invitations`, `institution_member_permissions`, `reporting_periods`), foreign keys, constraints, indexes, `updated_at` triggers, `on_auth_user_created` (`handle_new_user`), `trg_institutions_auto_owner` (`handle_new_institution`), active-owner constraint trigger, and non-overlapping period trigger.
   - `202612070002_phase1_rls_and_helpers.sql`: Enables RLS on Tables 1–6, defines `SECURITY DEFINER` helper functions (`is_active_member`, `has_role`, `shares_active_institution`, `can_access_module`, `can_manage_member_permissions`), provides `create_institution(...)` RPC, and enforces granular RLS policies.
   - `202612070003_fix_institution_creation_and_rls_grants.sql`: Grants explicit `authenticated` table privileges, makes `prevent_overlapping_reporting_periods()` `SECURITY DEFINER`, and adds atomic `create_institution_with_period(...)` RPC.
-- **Not Yet Implemented:** Activity tables (7–14), calculation/report tables (15–18), Storage buckets/policies, and institution/activity repositories.
+  - `202612080001_phase4_invitations_and_permissions.sql`: Enables `pgcrypto`, adds `get_my_module_permissions`, `get_institution_members_details`, `create_staff_invitation`, `accept_institution_invitation`, and `get_my_pending_invitations` `SECURITY DEFINER` RPCs.
+  - `202612080002_phase4_viewer_cap_and_role_sync.sql`: Caps `viewer` strictly to read-only in `can_access_module()` and clears stale custom overrides on role changes (`trg_reset_permissions_on_role_change`).
+- **Not Yet Implemented:** Activity tables (7–14), calculation/report tables (15–18), Storage buckets/policies, and activity repositories.
 
 ---
 
 ## 3. State Management & Data Flow (Current)
 1. **Navigation:** `CarbonTrackApp` → `SplashScreen` → `MainNavigationShell` (`IndexedStack` with Home, Planner, Dashboard, Calculator, plus Drawer actions for EcoBot, ESG Audit Simulator, and PDF Preview).
 2. **Authentication Flow (Real Supabase Auth):** `AuthModalSheet` / `LoginScreen` / `RegisterScreen` → `AuthFormContent` → `AuthProvider` (`ChangeNotifier` + `onAuthStateChange` stream listener) → `AuthService` (validation & error mapping) → `AuthRepository` (Supabase Auth & `public.profiles` sync by `auth.users.id`). Session persistence and restoration happen via Supabase Auth; legacy fake `SharedPreferences` keys are removed on init.
-3. **Institution & Workspace Flow (Phase 3):** When `AuthProvider.isLoggedIn` becomes true, `MainNavigationShell` invokes `WorkspaceProvider.syncWithAuth()` which fetches active `institution_members` joined with `institutions`. Users with zero active memberships see `InstitutionOnboardingScreen` (Create Institution via `create_institution` RPC + initial `reporting_periods` row, or Join with Invite). Active workspaces display `WorkspaceContextBar` and `WorkspaceSwitcherSheet`, store only selected preference IDs (`active_institution_id_<userId>`, `active_period_id_<instId>`), and detect deactivated memberships on refresh.
+3. **Institution & Workspace Flow (Phase 3):** When `AuthProvider.isLoggedIn` becomes true, `MainNavigationShell` invokes `WorkspaceProvider.syncWithAuth()` which fetches active `institution_members` joined with `institutions`. Users with zero active memberships see `InstitutionOnboardingScreen` (Create Institution via `create_institution_with_period` RPC, or Join with Invite). Active workspaces display `WorkspaceContextBar` and `WorkspaceSwitcherSheet`, store only selected preference IDs (`active_institution_id_<userId>`, `active_period_id_<instId>`), and detect deactivated memberships on refresh.
+4. **Staff Invitations & Permissions Flow (Phase 4):** `TeamManagementScreen` & `MembersProvider` allow owners/authorized admins to generate single-use, expiring staff invitations via `create_staff_invitation` RPC (raw token shown once; SHA-256 `token_hash` persisted in `institution_invitations`), revoke pending invites, configure per-module overrides in `institution_member_permissions`, and deactivate members without deleting historical records. Invitees redeem tokens via `accept_institution_invitation` RPC. `WorkspaceProvider` loads effective permissions via `get_my_module_permissions` and enforces category-level view/edit restrictions in `CalculatorScreen` and report actions alongside PostgreSQL RLS.
 3. **Calculator & Calculation Flow (In-Memory):**
    - `CalculatorEngine()` singleton initializes hardcoded sample data in `_loadDefaults()`.
    - Ledger widgets directly mutate fields on row model instances (`VehicleRow`, `EnergyRow`, etc.) and call `_engine.refresh()`.

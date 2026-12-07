@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../members/models/member_models.dart';
+import '../../members/repositories/member_repository.dart';
+import '../../members/services/member_service.dart';
 import '../models/institution_model.dart';
 import '../services/institution_service.dart';
 
@@ -12,16 +15,21 @@ class WorkspaceProvider extends ChangeNotifier {
   static final WorkspaceProvider _instance = WorkspaceProvider._internal();
   factory WorkspaceProvider() => _instance;
 
-  WorkspaceProvider._internal({InstitutionService? service})
-      : _service = service ?? InstitutionService();
+  WorkspaceProvider._internal({
+    InstitutionService? service,
+    MemberRepository? memberRepository,
+  })  : _service = service ?? InstitutionService(),
+        _memberRepository = memberRepository ?? MemberRepository();
 
   final InstitutionService _service;
+  final MemberRepository _memberRepository;
 
   String? _boundUserId;
   List<InstitutionMembership> _memberships = const [];
   InstitutionMembership? _activeMembership;
   List<ReportingPeriod> _periods = const [];
   ReportingPeriod? _activePeriod;
+  Map<String, ModulePermission> _modulePermissions = const {};
 
   bool _isLoading = false;
   bool _isCreating = false;
@@ -38,6 +46,58 @@ class WorkspaceProvider extends ChangeNotifier {
   String? get activeInstitutionId => _activeMembership?.institutionId;
   String? get activePeriodId => _activePeriod?.id;
   String? get activeRole => _activeMembership?.role;
+  Map<String, ModulePermission> get modulePermissions => _modulePermissions;
+
+  bool get canManageMembers =>
+      activeRole == 'owner' ||
+      activeRole == 'admin' ||
+      canCreate(AppModule.members) ||
+      canUpdate(AppModule.members);
+
+  bool get canInviteAdmin => activeRole == 'owner';
+
+  bool canView(String module) {
+    if (!hasActiveWorkspace) return true;
+    final perm = _modulePermissions[module];
+    if (perm != null) return perm.canView;
+    return MemberService.defaultPermissionForRole(
+      activeRole ?? 'viewer',
+      module,
+    ).canView;
+  }
+
+  bool canCreate(String module) {
+    if (!hasActiveWorkspace) return true;
+    if (activeRole == 'viewer') return false;
+    final perm = _modulePermissions[module];
+    if (perm != null) return perm.canCreate;
+    return MemberService.defaultPermissionForRole(
+      activeRole ?? 'viewer',
+      module,
+    ).canCreate;
+  }
+
+  bool canUpdate(String module) {
+    if (!hasActiveWorkspace) return true;
+    if (activeRole == 'viewer') return false;
+    final perm = _modulePermissions[module];
+    if (perm != null) return perm.canUpdate;
+    return MemberService.defaultPermissionForRole(
+      activeRole ?? 'viewer',
+      module,
+    ).canUpdate;
+  }
+
+  bool canDelete(String module) {
+    if (!hasActiveWorkspace) return true;
+    if (activeRole == 'viewer') return false;
+    final perm = _modulePermissions[module];
+    if (perm != null) return perm.canDelete;
+    return MemberService.defaultPermissionForRole(
+      activeRole ?? 'viewer',
+      module,
+    ).canDelete;
+  }
 
   bool get isLoading => _isLoading;
   bool get isCreating => _isCreating;
@@ -85,6 +145,7 @@ class WorkspaceProvider extends ChangeNotifier {
         _activeMembership = null;
         _periods = const [];
         _activePeriod = null;
+        _modulePermissions = const {};
         if (previousInstitutionId != null) {
           _deactivationMessage =
               'Your access to ${previousInstitutionName ?? 'the previous institution'} is no longer active.';
@@ -102,6 +163,7 @@ class WorkspaceProvider extends ChangeNotifier {
         _activeMembership = null;
         _periods = const [];
         _activePeriod = null;
+        _modulePermissions = const {};
       }
 
       // Restore saved preference or pick first active membership
@@ -142,6 +204,7 @@ class WorkspaceProvider extends ChangeNotifier {
     _activeMembership = null;
     _periods = const [];
     _activePeriod = null;
+    _modulePermissions = const {};
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -222,12 +285,69 @@ class WorkspaceProvider extends ChangeNotifier {
     }
   }
 
+  Future<({bool success, String? message})> acceptInvitationAndActivate(
+    String token,
+  ) async {
+    final userId = _boundUserId;
+    if (userId == null) {
+      return (
+        success: false,
+        message: 'You must sign in before accepting an invitation.',
+      );
+    }
+
+    final tokenErr = MemberService.validateInviteToken(token);
+    if (tokenErr != null) {
+      return (success: false, message: tokenErr);
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final accepted = await _memberRepository.acceptInvitation(token);
+      await _savePreferredInstitutionId(userId, accepted.institutionId);
+      await refreshWorkspace();
+      return (
+        success: true,
+        message:
+            'Joined ${accepted.institutionName} as ${accepted.role.toUpperCase()}.',
+      );
+    } catch (e) {
+      final msg = MemberService.mapErrorMessage(e);
+      _errorMessage = msg;
+      _isLoading = false;
+      notifyListeners();
+      return (success: false, message: msg);
+    }
+  }
+
+  Future<List<PendingInviteNotice>> loadPendingInvitationsForUser() async {
+    if (_boundUserId == null || !SupabaseService.isInitialized) {
+      return const [];
+    }
+    try {
+      return await _memberRepository.fetchMyPendingInvitations();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> _activateMembership(
     InstitutionMembership membership,
     String userId,
   ) async {
     _activeMembership = membership;
     await _savePreferredInstitutionId(userId, membership.institutionId);
+
+    try {
+      _modulePermissions = await _memberRepository.fetchMyModulePermissions(
+        membership.institutionId,
+      );
+    } catch (_) {
+      _modulePermissions = const {};
+    }
 
     final periods = await _service.loadReportingPeriods(membership.institutionId);
     _periods = periods;
@@ -269,6 +389,7 @@ class WorkspaceProvider extends ChangeNotifier {
     _activeMembership = null;
     _periods = const [];
     _activePeriod = null;
+    _modulePermissions = const {};
     _isLoading = false;
     _isCreating = false;
     _hasLoadedOnce = false;

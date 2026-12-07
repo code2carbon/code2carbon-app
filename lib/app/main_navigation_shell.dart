@@ -12,6 +12,8 @@ import '../features/institutions/providers/workspace_provider.dart';
 import '../features/institutions/screens/institution_onboarding_screen.dart';
 import '../features/institutions/widgets/workspace_context_bar.dart';
 import '../features/institutions/widgets/workspace_switcher_sheet.dart';
+import '../features/members/models/member_models.dart';
+import '../features/members/screens/team_management_screen.dart';
 import '../features/planner/screens/net_zero_planner_screen.dart';
 import '../features/reports/screens/pdf_preview_screen.dart';
 import '../shared/widgets/custom_app_bar.dart';
@@ -111,10 +113,30 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   void _openPdfPreview() {
+    if (_workspaceProvider.hasActiveWorkspace &&
+        !_workspaceProvider.canView(AppModule.reports)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your role does not allow viewing reports.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => const PdfPreviewScreen(),
+      ),
+    );
+  }
+
+  void _openTeamManagement() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TeamManagementScreen(),
       ),
     );
   }
@@ -467,6 +489,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Divider(color: AppColors.borderDivider),
                   ),
+                  if (_authProvider.isLoggedIn &&
+                      _workspaceProvider.hasActiveWorkspace &&
+                      _workspaceProvider.canView(AppModule.members))
+                    _DrawerActionItem(
+                      icon: Icons.groups_rounded,
+                      iconColor: AppColors.primaryDark,
+                      title: 'Team & Permissions',
+                      badge: _workspaceProvider.canManageMembers ? 'Manage' : 'View',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _openTeamManagement();
+                      },
+                    ),
                   _DrawerActionItem(
                     icon: Icons.auto_awesome_rounded,
                     iconColor: AppColors.aiIndigo,

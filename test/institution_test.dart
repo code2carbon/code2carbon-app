@@ -153,7 +153,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Join Existing Institution'), findsOneWidget);
-    expect(find.text('Verify Invitation Token'), findsOneWidget);
+    expect(find.text('Accept & Join Institution'), findsOneWidget);
   });
 
   testWidgets('Phase 3 - WorkspaceContextBar hides when no institution active',

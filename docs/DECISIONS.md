@@ -60,3 +60,10 @@ Each significant decision is recorded here with context, alternatives, and conse
 - **Reason:** Preserves the user's active workspace across app restarts without caching stale tenant data or trusting client-stored roles/memberships, and immediately revokes UI access when a membership becomes `inactive` in PostgreSQL.
 - **Alternatives Considered:** Caching full institution JSON or memberships in `SharedPreferences`.
 - **Consequences:** Workspace switching always clears previous institution state first and loads only the newly selected institution's data.
+
+## DEC-009: Server-Side `SECURITY DEFINER` Invitation Token Generation & Acceptance RPCs
+- **Date:** 2026-12-08
+- **Decision:** Implement staff invitation creation (`create_staff_invitation`) and single-use acceptance (`accept_institution_invitation`) as PostgreSQL `SECURITY DEFINER` RPCs using `pgcrypto` (`gen_random_bytes` + SHA-256 `digest`), returning the raw token once to the inviter and storing only `token_hash` in `institution_invitations`.
+- **Reason:** Keeps `service_role` keys completely out of Flutter, enforces inviter role restrictions (`owner` vs `admin`), verifies the accepting user's authenticated email (`auth.uid()` -> `auth.users.email`), reads the assigned role strictly from the stored invitation row, and marks the invite single-use atomically.
+- **Alternatives Considered:** Edge Function with `service_role` secret (still compatible later for automated invite emails without changing the table schema).
+- **Consequences:** Owners/admins share the generated token directly with invitees (or via email once custom invite delivery is added), and inactive former members can be safely re-invited without losing historical records.

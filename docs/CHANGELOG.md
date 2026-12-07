@@ -109,3 +109,35 @@ All notable changes in `mobile_app/` are documented per phase.
 - Updated `InstitutionRepository.createInstitutionWithInitialPeriod` to call `create_institution_with_period` so institution + owner membership + initial reporting period commit in one transaction.
 - Updated `InstitutionService.mapErrorMessage` to surface exact PostgREST error details and updated `test/institution_test.dart`.
 - Executed `flutter analyze` (0 errors, 10 pre-existing lints) and `flutter test` (`27/27` passed).
+
+## [Phase 4] — Staff Invitations and Permissions (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080001_phase4_invitations_and_permissions.sql`: `pgcrypto` extension, `get_my_module_permissions`, `get_institution_members_details`, `create_staff_invitation`, `accept_institution_invitation`, and `get_my_pending_invitations` RPCs.
+- `lib/features/members/` (`member_models.dart`, `member_repository.dart`, `member_service.dart`, `members_provider.dart`, `team_management_screen.dart`, `invite_staff_dialog.dart`, `member_permissions_sheet.dart`).
+- `test/members_test.dart` (4 unit & widget tests for invite role rules, validation, module permission matrix defaults/overrides, and `InviteStaffDialog`).
+
+### Changed
+- `lib/features/institutions/providers/workspace_provider.dart`: Loads active user's effective module permissions (`get_my_module_permissions`), exposes `canView`/`canCreate`/`canUpdate`/`canDelete`/`canManageMembers`, and adds `acceptInvitationAndActivate()` + `loadPendingInvitationsForUser()`.
+- `lib/features/institutions/screens/institution_onboarding_screen.dart`: Wired **Join with Invite** to real token redemption and pending-invite notices.
+- `lib/features/institutions/widgets/workspace_switcher_sheet.dart` & `lib/app/main_navigation_shell.dart`: Added **Team & Permissions** navigation and **Join with Invite** access, plus report view gating.
+- `lib/features/calculator/screens/calculator_screen.dart`: Enforced category-level view & read-only restrictions when logged into an active workspace.
+- Updated `test/institution_test.dart` button assertion for **Accept & Join Institution**.
+
+### Security
+- Zero `service_role` key in Flutter; raw invitation tokens are never persisted in DB (`token_hash` only).
+- Inviter role limits (`admin` cannot invite `admin`/`owner`), single-use token consumption, and authenticated email matching enforced server-side.
+- Category-level permissions enforced in both Flutter UI (`WorkspaceProvider`) and PostgreSQL RLS (`can_access_module`).
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 4 files (10 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 31/31 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live multi-account test (Owner, Editor with limited modules, Viewer, member deactivation): **Pending SQL migration apply & manual device verification**.
+
+### Git Commit
+- Pending user verification and approval.
+
+### Phase 4 Viewer Read-Only & Role Sync Fix (2026-12-08)
+- Added `supabase/migrations/202612080002_phase4_viewer_cap_and_role_sync.sql` to cap `viewer` to read-only in `can_access_module()` and auto-clear stale `institution_member_permissions` rows when a member's role changes.
+- Updated `WorkspaceProvider.canCreate`/`canUpdate`/`canDelete` to enforce read-only for `viewer`, and updated `CalculatorScreen` to wrap with `ListenableBuilder`, lock Tab 0 (`Profile`) for `viewer`, and use `ExcludeFocus` + `AbsorbPointer`.
+- Executed `flutter analyze` (0 errors, 10 pre-existing lints) and `flutter test` (`31/31` passed).

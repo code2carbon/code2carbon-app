@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../members/models/member_models.dart';
 import '../models/institution_model.dart';
 import '../providers/workspace_provider.dart';
 import '../services/institution_service.dart';
@@ -59,6 +60,8 @@ class _InstitutionOnboardingScreenState
   // Join invitation input
   final _inviteTokenCtrl = TextEditingController();
   String? _joinNotice;
+  bool _joinSuccess = false;
+  List<PendingInviteNotice> _pendingInvites = const [];
 
   String? _errorMessage;
 
@@ -71,6 +74,13 @@ class _InstitutionOnboardingScreenState
     _periodStart = defaults.startDate;
     _periodEnd = defaults.endDate;
     _emailCtrl.text = _auth.currentUser.email;
+    _loadPendingInvites();
+  }
+
+  Future<void> _loadPendingInvites() async {
+    final list = await _workspace.loadPendingInvitationsForUser();
+    if (!mounted) return;
+    setState(() => _pendingInvites = list);
   }
 
   @override
@@ -168,21 +178,49 @@ class _InstitutionOnboardingScreenState
     }
   }
 
-  void _handleJoinCheck() {
+  Future<void> _handleJoinAccept() async {
     final token = _inviteTokenCtrl.text.trim();
     if (token.isEmpty) {
       setState(() {
+        _joinSuccess = false;
         _joinNotice =
-            'Enter an invitation token from your institution owner or admin.';
+            'Enter the invitation token from your institution owner or admin.';
       });
       return;
     }
+
     setState(() {
-      _joinNotice =
-          'Staff invitation acceptance is enabled in Phase 4 (secure server-side token verification). '
-          'You can ask an owner to invite ${_auth.currentUser.email} once Phase 4 is active, '
-          'or create your own institution workspace now.';
+      _joinNotice = null;
+      _joinSuccess = false;
     });
+
+    final res = await _workspace.acceptInvitationAndActivate(token);
+    if (!mounted) return;
+
+    if (!res.success) {
+      setState(() {
+        _joinSuccess = false;
+        _joinNotice = res.message;
+      });
+      return;
+    }
+
+    setState(() {
+      _joinSuccess = true;
+      _joinNotice = res.message;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res.message ?? 'Joined institution successfully.'),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+
+    if (widget.allowClose && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -695,6 +733,42 @@ class _InstitutionOnboardingScreenState
                                 style: AppTypography.bodySmall,
                               ),
                               const SizedBox(height: 14),
+                              if (_pendingInvites.isNotEmpty) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFECFDF5),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFA7F3D0),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Pending Invitations for Your Account:',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                          color: Color(0xFF065F46),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      for (final p in _pendingInvites)
+                                        Text(
+                                          '• ${p.institutionName} (${p.role.toUpperCase()})',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF047857),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
                               TextFormField(
                                 controller: _inviteTokenCtrl,
                                 decoration: const InputDecoration(
@@ -708,26 +782,33 @@ class _InstitutionOnboardingScreenState
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: AppColors.secondaryLight,
+                                    color: _joinSuccess
+                                        ? const Color(0xFFECFDF5)
+                                        : const Color(0xFFFEF2F2),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppColors.secondary
-                                          .withValues(alpha: 0.3),
+                                      color: _joinSuccess
+                                          ? const Color(0xFFA7F3D0)
+                                          : const Color(0xFFFECACA),
                                     ),
                                   ),
                                   child: Text(
                                     _joinNotice!,
                                     style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.dark,
+                                      color: _joinSuccess
+                                          ? const Color(0xFF065F46)
+                                          : const Color(0xFF991B1B),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
                               ],
                               ElevatedButton.icon(
-                                onPressed: _handleJoinCheck,
+                                onPressed: _workspace.isLoading
+                                    ? null
+                                    : _handleJoinAccept,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.secondary,
+                                  backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 13,
@@ -738,7 +819,7 @@ class _InstitutionOnboardingScreenState
                                 ),
                                 icon: const Icon(Icons.group_add_outlined),
                                 label: const Text(
-                                  'Verify Invitation Token',
+                                  'Accept & Join Institution',
                                   style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
                               ),

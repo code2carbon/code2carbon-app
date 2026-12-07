@@ -30,16 +30,16 @@
 - [x] Remove simulated `SharedPreferences` auth, fake Google login, and demo-assessor login (`VERIFIED` in `test/auth_test.dart`)
 
 ## 4. Institution Management & Workspace
-- [x] Post-login membership check & onboarding screen (Create or Join) (`IMPLEMENTED` — live multi-user test pending)
-- [x] Institution creation form saved to Supabase + initial reporting period (`IMPLEMENTED` — live test pending)
-- [x] Active institution & reporting period workspace switcher (`IMPLEMENTED` — live test pending)
-- [x] Inactive membership handling & access revocation (`IMPLEMENTED` — live test pending)
+- [x] Post-login membership check & onboarding screen (Create or Join) (`VERIFIED` live)
+- [x] Institution creation form saved to Supabase + initial reporting period (`VERIFIED` live)
+- [x] Active institution & reporting period workspace switcher (`VERIFIED` live)
+- [x] Inactive membership handling & access revocation (`IMPLEMENTED` — live multi-account test in Phase 4)
 
 ## 5. Staff Invitations & Permissions
-- [ ] Server-side secure invitation creation (Edge Function or `SECURITY DEFINER` RPC) (`NOT STARTED`)
-- [ ] Single-use, email-verified invitation acceptance flow (`NOT STARTED`)
-- [ ] Member list, role display, and safe member deactivation (`NOT STARTED`)
-- [ ] Module/category-level permission enforcement in Flutter UI & RLS (`NOT STARTED`)
+- [x] Server-side secure invitation creation (`create_staff_invitation` SECURITY DEFINER RPC) (`IMPLEMENTED` — live test pending)
+- [x] Single-use, email-verified invitation acceptance flow (`accept_institution_invitation` RPC) (`IMPLEMENTED` — live test pending)
+- [x] Member list, role display, and safe member deactivation (`IMPLEMENTED` — live test pending)
+- [x] Module/category-level permission enforcement in Flutter UI & RLS (`IMPLEMENTED` — live multi-account test pending)
 
 ## 6. Activity Modules (CRUD + Supabase Persistence)
 - [ ] Common activity repository/provider/validation pattern (`NOT STARTED`)

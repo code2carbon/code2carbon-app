@@ -26,14 +26,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Unit/widget/integration tests + manual Auth & `profiles` row verification.
 
 ## Phase 3: Institution Onboarding and Workspace
-- **Status:** `IMPLEMENTED` *(27/27 unit & widget tests passed; live multi-user Supabase workspace test pending)*
+- **Status:** `VERIFIED` *(Verified live: multi-institution switching, restart persistence, and User B isolation)*
 - **Dependencies:** Phase 2
 - **Description:** Post-login membership check; onboarding flow (**Create institution** or **Join with invitation**); initial reporting period creation; active workspace state and institution switcher; inactive membership handling.
 - **Completion Criteria:** Multi-institution workspace isolation in Flutter and RLS.
 - **Testing Requirements:** Multi-user membership isolation tests, persistence across restart.
 
 ## Phase 4: Staff Invitations and Permissions
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(31/31 unit & widget tests passed; live multi-account test pending after running `202612080001_phase4_invitations_and_permissions.sql`)*
 - **Dependencies:** Phase 3
 - **Description:** Secure server-side invitation token generation (`token_hash`, expiry, single-use, verified email match), member list, deactivation (preserving historical records), and category-level permission checks (`institution_member_permissions`) in both Flutter UI and RLS.
 - **Completion Criteria:** Owner/admin/editor/viewer workflows enforced in DB and UI without service-role key in Flutter.
