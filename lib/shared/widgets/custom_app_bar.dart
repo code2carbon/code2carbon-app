@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
-import '../../features/auth/services/auth_service.dart';
+import '../../features/auth/models/auth_user.dart';
+import '../../features/auth/providers/auth_provider.dart';
 
 /// Top App Bar matching CarbonTrack Logo & Responsive Actions
 /// Guaranteed zero overlap on all mobile screen widths (320px to tablets)
@@ -131,7 +132,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             const SizedBox(height: 18),
             OutlinedButton.icon(
               onPressed: () async {
-                await AuthService().signOut();
+                await AuthProvider().signOut();
                 if (ctx.mounted) Navigator.pop(ctx);
               },
               style: OutlinedButton.styleFrom(
@@ -297,9 +298,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         // Responsive Login / Profile Button
         if (onOpenLogin != null)
           ListenableBuilder(
-            listenable: AuthService(),
+            listenable: AuthProvider(),
             builder: (context, _) {
-              final auth = AuthService();
+              final auth = AuthProvider();
               final isLoggedIn = auth.isLoggedIn;
               final user = auth.currentUser;
 

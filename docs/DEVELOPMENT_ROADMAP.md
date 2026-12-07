@@ -12,14 +12,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Baseline `flutter analyze` and `flutter test` executed and actual results recorded.
 
 ## Phase 1: Database Foundation and RLS
-- **Status:** `IMPLEMENTED` *(SQL migrations created; live Supabase execution & SQL verification not yet executed)*
+- **Status:** `VERIFIED` *(Applied and verified on dedicated `mobile_app` Supabase project)*
 - **Dependencies:** Phase 0 approved
 - **Description:** Create independent `mobile_app/supabase/migrations/` for tables 1–6 (`profiles`, `institutions`, `institution_members`, `institution_invitations`, `institution_member_permissions`, `reporting_periods`), triggers (`updated_at`, auto-profile on auth user creation, auto-owner on institution creation, non-overlapping periods), and `SECURITY DEFINER` RLS helper functions + policies.
 - **Completion Criteria:** SQL migrations written, relationships and RLS explained, dashboard config documented, SQL verification queries & manual checklist delivered.
 - **Testing Requirements:** SQL verification queries, RLS isolation tests across users.
 
 ## Phase 2: Real Supabase Authentication
-- **Status:** `NOT STARTED`
+- **Status:** `TESTING` *(22/22 unit & widget tests passed; Register, `profiles` sync, Logout, Invalid Credentials, Login & Session Restore verified live; Password Reset recovery UI & `redirectTo` fix awaiting re-test)*
 - **Dependencies:** Phase 1
 - **Description:** Implement real Supabase email + password registration, login, logout, session restore, password reset, auth-state listener, profile creation, validation, and error/loading states. Remove fake login, demo-assessor, simulated Google sign-in, and password/fake auth `SharedPreferences` only after real auth works.
 - **Completion Criteria:** Auth repository, service, provider, and UI wired to Supabase Auth with preserved UI design.

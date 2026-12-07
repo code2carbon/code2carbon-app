@@ -7,25 +7,25 @@
 ---
 
 ## Current Phase & Task
-- **Current Phase:** Phase 1 — Database Foundation and RLS (`IMPLEMENTED` — SQL migrations written; live Supabase execution & RLS tests pending manual/DB run)
-- **Current Task:** Deliver Phase 1 SQL migrations, verification queries, and Supabase dashboard checklist; await user verification & approval before Phase 2
-- **Next Recommended Action:** Apply `supabase/migrations/202612070001_phase1_core_tables_and_triggers.sql` and `202612070002_phase1_rls_and_helpers.sql` to a dedicated `mobile_app` Supabase project, run the SQL verification queries, then approve **Phase 2: Real Supabase Authentication**.
+- **Current Phase:** Phase 2 — Real Supabase Authentication (`TESTING` — Register, `profiles` sync, Logout, Invalid Credentials, Login & Session Restore verified on device/Web; Password Reset recovery UI & `redirectTo` fix added and awaiting re-test)
+- **Current Task:** Re-test Password Reset flow with fixed Web `redirectTo` & Supabase URL Configuration, then approve Phase 3
+- **Next Recommended Action:** Verify Password Reset (after adding `http://localhost:**` to Supabase Redirect URLs & running on a fixed port like `--web-port=8080`), then commit Phase 2 and approve **Phase 3: Institution onboarding and workspace**.
 
 ---
 
 ## Current Architecture Summary
 - **Frontend:** Flutter (Dart SDK `^3.13.0`), feature-based structure (`lib/app/`, `lib/core/`, `lib/shared/`, `lib/features/`).
-- **State Management:** Singleton `ChangeNotifier` (`CalculatorEngine`, `AuthService`) and local widget `StatefulWidget` state (`DashboardScreen`, `NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
-- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) is conditionally initialized in `lib/main.dart` via `--dart-define` values (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) in `lib/core/constants/api_constants.dart`. Phase 1 SQL migrations for Tables 1–6, triggers, and `SECURITY DEFINER` RLS policies are written in `mobile_app/supabase/migrations/`. Activity tables (7–18), repositories, and Edge Functions are not yet implemented.
-- **Persistence:** None for institutions, activities, calculations, or attachments (in-memory only). `SharedPreferences` is only used for simulated auth metadata (`auth_user_email`, `auth_user_name`, `auth_user_institution`).
+- **State Management:** Singleton `ChangeNotifier` (`CalculatorEngine` for in-memory calculator; `AuthProvider` for real Supabase Auth state & session listening) and local widget `StatefulWidget` state (`DashboardScreen`, `NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
+- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart` using dedicated `mobile_app` project URL & publishable key (overridable via `--dart-define`). Phase 1 tables (1–6) and RLS policies are deployed and verified on Supabase. Real Supabase Auth (`AuthRepository`, `AuthService`, `AuthProvider`, `LoginScreen`, `RegisterScreen`, `AuthModalSheet`) is wired to Supabase Auth and `public.profiles`. Activity tables (7–18), institution onboarding, and activity repositories are not yet implemented.
+- **Persistence:** User auth session is persisted by Supabase Auth and restored on startup; `public.profiles` rows are fetched/ensured via `AuthRepository`. Legacy simulated `SharedPreferences` auth keys (`auth_user_email`, `auth_user_name`, `auth_user_institution`) are scrubbed on startup. Institutions, activities, calculations, and attachments remain in-memory until Phases 3–9.
 
 ---
 
 ## Phase Completion Summary
-- **Overall Completion:** Phase 1 of 12 implemented locally (SQL migrations awaiting live DB execution & verification)
-- **Completed Phases:** Phase 0 (`VERIFIED`)
-- **In-Progress Tasks:** Phase 1 (`IMPLEMENTED` — awaiting Supabase DB apply & SQL verification)
-- **Pending Phases:** Phases 2–12
+- **Overall Completion:** Phase 2 of 12 implemented (Phase 0–1 verified; Phase 2 unit/widget tests passed, live Auth manual check pending)
+- **Completed Phases:** Phase 0 (`VERIFIED`), Phase 1 (`VERIFIED` in Supabase)
+- **In-Progress Tasks:** Phase 2 (`IMPLEMENTED` — awaiting manual end-to-end Supabase Auth check)
+- **Pending Phases:** Phases 3–12
 - **Blocked Tasks:** None
 
 ---
@@ -38,7 +38,7 @@
 5. **Paper Double-Counting Risk:** `CalculatorEngine.totalPaperTonsAnnual` sums `studentPaperTonsAnnual` (`studentsCount * 0.75 * 3.591 / 1000`) plus all `paperDeptRows` without overlap protection.
 6. **LPG Location Preset Mismatch:** `LpgLedgerWidget` includes `'faculty-dining'`, which `LpgRow` maps to `'Other Facility'`.
 7. **Unused / Incomplete `CalculationSummary`:** `lib/shared/models/calculation_summary.dart:38` computes `scope1Kg => generatorKg + lpgKg` (omitting Scope 1 vehicles) and is unused by `CalculatorEngine`.
-8. **Simulated Auth, Sync, Dashboard & Audit:** `AuthService` ignores passwords and uses fake Google/demo logins; `FinalSummaryTab` simulates Supabase sync with `Future.delayed`; `DashboardScreen` uses hardcoded `DashboardDataModel.defaultData`; `NetZeroPlannerScreen` uses hardcoded `82.5` baseline; `EsgAuditSimulatorSheet` simulates verification steps.
+8. **Simulated Sync, Dashboard & Audit:** `FinalSummaryTab` still simulates Supabase sync with `Future.delayed`; `DashboardScreen` uses hardcoded `DashboardDataModel.defaultData`; `NetZeroPlannerScreen` uses hardcoded `82.5` baseline; `EsgAuditSimulatorSheet` simulates verification steps. (Simulated Auth has been replaced in Phase 2.)
 9. **Analyzer Issues:** `flutter analyze` currently reports 10 pre-existing items (2 `unused_import` warnings in `home_screen.dart` and `splash_screen.dart`; 8 `unnecessary_underscores` infos in calculator ledger widgets).
 
 ---
@@ -46,5 +46,5 @@
 ## Important Notes
 - **Scope Rule:** Only `mobile_app/` is authoritative. External folders outside `mobile_app/` must **not** be referenced for Supabase configuration, schema, or backend code.
 - **Unstaged Changes Preserved:** Local unstaged edits in `IMPLEMENTATION_PLAN.md`, `lib/core/constants/api_constants.dart`, and `lib/main.dart` were intentionally kept uncommitted per user instruction.
-- **Test Baseline:** `flutter test` passes 15/15 existing tests (note: existing tests assert current hardcoded defaults and pre-fix calculation formulas).
+- **Test Baseline:** `flutter test` passes 22/22 tests (`test/auth_test.dart`: 7/7, `test/widget_test.dart`: 15/15).
 

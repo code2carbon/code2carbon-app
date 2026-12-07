@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../features/auth/services/auth_service.dart';
+import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/widgets/auth_modal_sheet.dart';
+import '../features/auth/widgets/set_new_password_sheet.dart';
 import '../features/calculator/screens/calculator_screen.dart';
 import '../features/chatbot/widgets/ecobot_chat_drawer.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
@@ -22,6 +23,54 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _currentIndex = 0;
+  final _authProvider = AuthProvider();
+  bool _recoverySheetShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _authProvider.addListener(_onAuthStateUpdated);
+    _authProvider.init();
+  }
+
+  @override
+  void dispose() {
+    _authProvider.removeListener(_onAuthStateUpdated);
+    super.dispose();
+  }
+
+  void _onAuthStateUpdated() {
+    if (!mounted) return;
+    final linkErr = _authProvider.recoveryLinkError;
+    if (linkErr != null) {
+      _authProvider.clearRecoveryLinkError();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(linkErr),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      });
+    }
+
+    if (_authProvider.pendingPasswordRecovery && !_recoverySheetShown) {
+      _recoverySheetShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => const SetNewPasswordSheet(),
+        );
+        _recoverySheetShown = false;
+      });
+    }
+  }
 
   void _onTabTapped(int index) {
     setState(() {
@@ -159,9 +208,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           children: [
             // Brand & User Profile Header
             ListenableBuilder(
-              listenable: AuthService(),
+              listenable: AuthProvider(),
               builder: (context, _) {
-                final auth = AuthService();
+                final auth = AuthProvider();
                 final user = auth.currentUser;
                 final isLoggedIn = auth.isLoggedIn;
 

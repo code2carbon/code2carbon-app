@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../app/main_navigation_shell.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../auth/services/auth_service.dart';
+import '../../auth/providers/auth_provider.dart';
 
 /// Upgraded, executive-grade Splash Screen for Code2Carbon.
 /// Modern micro-interactions, smooth staggered animations, ambient depth glow,
@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _preheatServices() async {
     try {
-      await AuthService().init();
+      await AuthProvider().init();
     } catch (e) {
       debugPrint('SplashScreen preheat notice: $e');
     }

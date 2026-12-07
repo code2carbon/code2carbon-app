@@ -46,3 +46,10 @@ Each significant decision is recorded here with context, alternatives, and conse
 - **Reason:** Avoids `btree_gist` extension schema/search_path differences across PostgreSQL/Supabase setups and avoids the PostgreSQL `INSERT ... RETURNING` vs. `AFTER INSERT` trigger RLS conflict without weakening `institutions` `SELECT` RLS (`is_active_member(id)` only).
 - **Alternatives Considered:** `EXCLUDE USING gist` constraint; adding `created_by = auth.uid()` to `institutions` `SELECT` policy (rejected because deactivated creators would retain permanent read access).
 - **Consequences:** Institution creation from Flutter (Phase 3) will call `rpc('create_institution', ...)` while direct SQL inserts also remain protected.
+
+## DEC-007: Layered Auth Architecture (`models` / `repositories` / `services` / `providers`) & Safe `SupabaseService`
+- **Date:** 2026-12-07
+- **Decision:** Separate Supabase Auth & `profiles` queries into `AuthRepository`, validation & error mapping into `AuthService`, and reactive `ChangeNotifier` state + `onAuthStateChange` stream listening into `AuthProvider`, backed by a null-safe `SupabaseService` wrapper.
+- **Reason:** Keeps Supabase/database calls out of UI widgets, enables unit/widget testing without crashing when `Supabase.initialize` is not called, and removes all simulated auth flows cleanly.
+- **Alternatives Considered:** Calling `Supabase.instance.client` directly inside `AuthModalSheet` or keeping simulated fallback logic inside `AuthService`.
+- **Consequences:** Clean separation ready for Phase 3 (`institutions` & `members`) and reliable widget tests (`21/21` passing).

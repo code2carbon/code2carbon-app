@@ -1,15 +1,27 @@
-/// API & Supabase Connection Constants
-/// Reuses the existing backend configurations from carbontrack and supabase/README.md
+/// API & Independent Mobile App Supabase Connection Constants
+/// Configured independently for `mobile_app` (overridable via `--dart-define`).
+/// NOTE: Only the public Project URL and publishable key belong here; never put
+/// the `service_role` / secret key in Flutter source code.
 class ApiConstants {
-  static const String supabaseUrl = "https://ifwnhzjfwluqjhsfykbw.supabase.co";
-  static const String supabaseAnonKey =
-      "sb_publishable_dDgGIa04mh20YFU1PbGSsw_M0l6mfjG";
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://fggmzmhznyruueiouhvz.supabase.co',
+  );
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_N8Vz2cICuvNovpPAn-b2oA_uyr178H3',
+  );
 
-  // Edge Functions
-  static const String generateInsightsFunction = "generate-insights";
+  static bool get isSupabaseConfigured =>
+      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
-  // Database Tables
-  static const String emissionsSubmissionsTable = "emissions_submissions";
+  // Independent Mobile App Edge Functions (configure in mobile_app's Supabase project)
+  static const String generateInsightsFunction =
+      String.fromEnvironment('SUPABASE_INSIGHTS_FUNCTION');
+
+  // Independent Mobile App Database Tables
+  static const String emissionsSubmissionsTable =
+      String.fromEnvironment('SUPABASE_SUBMISSIONS_TABLE');
 
   // Peer Benchmarks (tCO2e per year standard)
   static const Map<String, ({String name, double value})> peerBenchmarks = {
