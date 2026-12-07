@@ -67,3 +67,10 @@ Each significant decision is recorded here with context, alternatives, and conse
 - **Reason:** Keeps `service_role` keys completely out of Flutter, enforces inviter role restrictions (`owner` vs `admin`), verifies the accepting user's authenticated email (`auth.uid()` -> `auth.users.email`), reads the assigned role strictly from the stored invitation row, and marks the invite single-use atomically.
 - **Alternatives Considered:** Edge Function with `service_role` secret (still compatible later for automated invite emails without changing the table schema).
 - **Consequences:** Owners/admins share the generated token directly with invitees (or via email once custom invite delivery is added), and inactive former members can be safely re-invited without losing historical records.
+
+## DEC-010: Reusable `ActivityRepositoryBase` + DB Trigger `validate_activity_period_and_audit()`
+- **Date:** 2026-12-08
+- **Decision:** Centralize Supabase period-scoped activity CRUD and error mapping in `ActivityRepositoryBase<T>`, and enforce cross-table activity integrity (`reporting_period_id` belongs to `institution_id`, non-closed period check, `reporting_month` within period range, `auth.uid()` `created_by`/`updated_by` stamping, immutable keys) in one shared PostgreSQL trigger `validate_activity_period_and_audit()`.
+- **Reason:** Avoids duplicating boilerplate SQL trigger logic and Supabase query/error code across all 8 activity categories (Phases 5–6) while guaranteeing strict server-side tenant & period integrity.
+- **Alternatives Considered:** Implementing separate custom triggers and separate Supabase error handlers per category table.
+- **Consequences:** Phase 6 categories (energy, generator, LPG, paper, solar, tree, waste) can reuse `ActivityRepositoryBase` and attach `trg_*_integrity` directly.

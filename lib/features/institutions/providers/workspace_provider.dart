@@ -230,6 +230,53 @@ class WorkspaceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<({bool success, String? message})> createReportingPeriod({
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final userId = _boundUserId;
+    final membership = _activeMembership;
+    if (userId == null || membership == null) {
+      return (success: false, message: 'No active institution workspace.');
+    }
+    if (!membership.isAdminOrOwner) {
+      return (
+        success: false,
+        message: 'Only Owners and Admins can create reporting periods.',
+      );
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final created = await _service.createReportingPeriod(
+        institutionId: membership.institutionId,
+        userId: userId,
+        name: name,
+        startDate: startDate,
+        endDate: endDate,
+      );
+      _periods = [created, ..._periods];
+      _activePeriod = created;
+      await _savePreferredPeriodId(membership.institutionId, created.id);
+      _isLoading = false;
+      notifyListeners();
+      return (
+        success: true,
+        message: 'Reporting period "${created.name}" created and activated.',
+      );
+    } catch (e) {
+      final msg = InstitutionService.mapErrorMessage(e);
+      _errorMessage = msg;
+      _isLoading = false;
+      notifyListeners();
+      return (success: false, message: msg);
+    }
+  }
+
   /// Creates a new institution (user becomes owner via DB trigger), creates its initial
   /// reporting period, and activates it as the current workspace.
   Future<({bool success, String? message})> createInstitution(

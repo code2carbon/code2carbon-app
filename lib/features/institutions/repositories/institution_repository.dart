@@ -95,6 +95,31 @@ class InstitutionRepository {
     return (institution: institution, period: period);
   }
 
+  Future<ReportingPeriod> createReportingPeriod({
+    required String institutionId,
+    required String userId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final row = await _client
+        .from('reporting_periods')
+        .insert({
+          'institution_id': institutionId,
+          'name': name.trim(),
+          'start_date': _formatDate(startDate),
+          'end_date': _formatDate(endDate),
+          'status': 'active',
+          'created_by': userId,
+        })
+        .select(
+          'id, institution_id, name, start_date, end_date, status, created_by',
+        )
+        .single();
+
+    return ReportingPeriod.fromJson(row);
+  }
+
   static String _formatDate(DateTime dt) {
     final y = dt.year.toString().padLeft(4, '0');
     final m = dt.month.toString().padLeft(2, '0');

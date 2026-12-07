@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/widgets/auth_modal_sheet.dart';
 import '../features/auth/widgets/set_new_password_sheet.dart';
+import '../features/calculator/providers/vehicle_provider.dart';
 import '../features/calculator/screens/calculator_screen.dart';
 import '../features/chatbot/widgets/ecobot_chat_drawer.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
@@ -55,6 +56,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   void _onWorkspaceUpdated() {
     if (!mounted) return;
+    VehicleProvider().syncWithWorkspace(_workspaceProvider);
     final deactivated = _workspaceProvider.deactivationMessage;
     if (deactivated != null) {
       _workspaceProvider.clearDeactivationMessage();
@@ -580,14 +582,13 @@ class _DrawerItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Material(
         color: isSelected ? AppColors.primaryLight : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         leading: Icon(
           icon,
           color: isSelected ? AppColors.primaryDark : AppColors.textSecondary,
@@ -601,8 +602,9 @@ class _DrawerItem extends StatelessWidget {
             color: isSelected ? AppColors.primaryDark : AppColors.dark,
           ),
         ),
-        onTap: onTap,
-        dense: true,
+          onTap: onTap,
+          dense: true,
+        ),
       ),
     );
   }

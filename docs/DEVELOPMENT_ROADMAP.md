@@ -33,14 +33,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Multi-user membership isolation tests, persistence across restart.
 
 ## Phase 4: Staff Invitations and Permissions
-- **Status:** `IMPLEMENTED` *(31/31 unit & widget tests passed; live multi-account test pending after running `202612080001_phase4_invitations_and_permissions.sql`)*
+- **Status:** `VERIFIED` *(Verified live across Owner, Editor, Viewer, and Deactivated accounts)*
 - **Dependencies:** Phase 3
 - **Description:** Secure server-side invitation token generation (`token_hash`, expiry, single-use, verified email match), member list, deactivation (preserving historical records), and category-level permission checks (`institution_member_permissions`) in both Flutter UI and RLS.
 - **Completion Criteria:** Owner/admin/editor/viewer workflows enforced in DB and UI without service-role key in Flutter.
 - **Testing Requirements:** Multi-account tests (owner, scoped editor, viewer, inactive member).
 
 ## Phase 5: Common Activity Architecture and Vehicle CRUD
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(36/36 unit & widget tests passed; live Supabase vehicle CRUD & RLS test pending after running `202612080003_phase5_activity_integrity_and_vehicles.sql`)*
 - **Dependencies:** Phase 4
 - **Description:** Reusable activity repository/provider/validation pattern; `vehicle_activities` migration, RLS, model, repository, and form integration with `auth.uid()` attribution and institution/period scoping.
 - **Completion Criteria:** Vehicle form reads/writes directly to Supabase.

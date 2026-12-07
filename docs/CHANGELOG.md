@@ -141,3 +141,29 @@ All notable changes in `mobile_app/` are documented per phase.
 - Added `supabase/migrations/202612080002_phase4_viewer_cap_and_role_sync.sql` to cap `viewer` to read-only in `can_access_module()` and auto-clear stale `institution_member_permissions` rows when a member's role changes.
 - Updated `WorkspaceProvider.canCreate`/`canUpdate`/`canDelete` to enforce read-only for `viewer`, and updated `CalculatorScreen` to wrap with `ListenableBuilder`, lock Tab 0 (`Profile`) for `viewer`, and use `ExcludeFocus` + `AbsorbPointer`.
 - Executed `flutter analyze` (0 errors, 10 pre-existing lints) and `flutter test` (`31/31` passed).
+
+## [Phase 5] — Common Activity Architecture & Vehicle CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080003_phase5_activity_integrity_and_vehicles.sql`: Reusable `validate_activity_period_and_audit()` trigger and Table #7 (`vehicle_activities`) with constraints, indexes, grants, and module-level RLS.
+- `lib/features/calculator/services/activity_validators.dart`: Shared numeric, operating-days, SQL date, and period-month range helpers.
+- `lib/features/calculator/repositories/activity_repository_base.dart`: Reusable Supabase CRUD + PostgREST error mapper.
+- `lib/features/calculator/models/vehicle_activity_model.dart`, `lib/features/calculator/repositories/vehicle_repository.dart`, `lib/features/calculator/providers/vehicle_provider.dart`.
+- `test/vehicle_activity_test.dart` (5 unit & widget tests for model parsing, payload normalization, validators/errors, workspace guards, and `VehicleLedgerWidget`).
+
+### Changed
+- `lib/features/calculator/widgets/vehicle_ledger_widget.dart`: Connected directly to `VehicleProvider` & Supabase when in an active workspace (preserving guest preview mode when logged out), with Add/Edit modal sheet, Reporting Month selector, operating days, notes, loading/error/empty states, and delete confirmation.
+- `lib/features/calculator/widgets/ledger_shared_widgets.dart`: Fixed `LedgerSummaryPill` horizontal `RenderFlex` overflow on narrow widths using `Flexible`.
+- `lib/app/main_navigation_shell.dart`: Synced `VehicleProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Security
+- `vehicle_activities` RLS enforces `can_access_module(institution_id, 'vehicles', ...)` on SELECT/INSERT/UPDATE/DELETE.
+- `validate_activity_period_and_audit()` stamps `created_by`/`updated_by` from `auth.uid()` and prevents cross-institution period mismatches, closed-period edits, and `institution_id`/`reporting_period_id`/`created_by` tampering.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 5 files (9 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 36/36 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/widget_test.dart` 15/15).
+- Live Supabase vehicle CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+
+### Git Commit
+- Pending user verification and approval.

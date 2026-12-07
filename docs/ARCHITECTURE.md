@@ -45,10 +45,18 @@ lib/
     calculator/
       models/
         institution_profile.dart
-        ledger_models.dart           # VehicleRow, EnergyRow, GeneratorRow, LpgRow, PaperDeptRow, SolarOffsetRow, TreeOffsetRow, WasteOffsetRow
+        ledger_models.dart           # Legacy in-memory models (Energy..Waste + guest preview)
+        vehicle_activity_model.dart  # Phase 5 DB-backed VehicleActivity & VehicleActivityInput
+      providers/
+        vehicle_provider.dart        # Workspace-scoped VehicleProvider (Supabase CRUD)
+      repositories/
+        activity_repository_base.dart # Reusable period-scoped Supabase CRUD & error mapper
+        vehicle_repository.dart       # `vehicle_activities` queries
       screens/calculator_screen.dart
-      services/calculator_engine.dart # Global ChangeNotifier singleton with hardcoded defaults
-      widgets/                       # 11 ledger & summary widgets
+      services/
+        activity_validators.dart     # Shared numeric/date/month validation helpers
+        calculator_engine.dart       # Global ChangeNotifier singleton (guest/non-migrated categories)
+      widgets/                       # VehicleLedgerWidget wired to VehicleProvider when signed in; 10 other widgets
     chatbot/
       widgets/ecobot_chat_drawer.dart # Local 6-item Q&A keyword matcher (no persistence)
     dashboard/
@@ -102,7 +110,8 @@ lib/
   - `202612070003_fix_institution_creation_and_rls_grants.sql`: Grants explicit `authenticated` table privileges, makes `prevent_overlapping_reporting_periods()` `SECURITY DEFINER`, and adds atomic `create_institution_with_period(...)` RPC.
   - `202612080001_phase4_invitations_and_permissions.sql`: Enables `pgcrypto`, adds `get_my_module_permissions`, `get_institution_members_details`, `create_staff_invitation`, `accept_institution_invitation`, and `get_my_pending_invitations` `SECURITY DEFINER` RPCs.
   - `202612080002_phase4_viewer_cap_and_role_sync.sql`: Caps `viewer` strictly to read-only in `can_access_module()` and clears stale custom overrides on role changes (`trg_reset_permissions_on_role_change`).
-- **Not Yet Implemented:** Activity tables (7–14), calculation/report tables (15–18), Storage buckets/policies, and activity repositories.
+  - `202612080003_phase5_activity_integrity_and_vehicles.sql`: Adds reusable `validate_activity_period_and_audit()` trigger function and Table #7 (`vehicle_activities`) with indexes, integrity triggers, grants, and module-level RLS policies.
+- **Not Yet Implemented:** Activity tables (8–14), calculation/report tables (15–18), Storage buckets/policies, and remaining activity repositories.
 
 ---
 
@@ -111,6 +120,7 @@ lib/
 2. **Authentication Flow (Real Supabase Auth):** `AuthModalSheet` / `LoginScreen` / `RegisterScreen` → `AuthFormContent` → `AuthProvider` (`ChangeNotifier` + `onAuthStateChange` stream listener) → `AuthService` (validation & error mapping) → `AuthRepository` (Supabase Auth & `public.profiles` sync by `auth.users.id`). Session persistence and restoration happen via Supabase Auth; legacy fake `SharedPreferences` keys are removed on init.
 3. **Institution & Workspace Flow (Phase 3):** When `AuthProvider.isLoggedIn` becomes true, `MainNavigationShell` invokes `WorkspaceProvider.syncWithAuth()` which fetches active `institution_members` joined with `institutions`. Users with zero active memberships see `InstitutionOnboardingScreen` (Create Institution via `create_institution_with_period` RPC, or Join with Invite). Active workspaces display `WorkspaceContextBar` and `WorkspaceSwitcherSheet`, store only selected preference IDs (`active_institution_id_<userId>`, `active_period_id_<instId>`), and detect deactivated memberships on refresh.
 4. **Staff Invitations & Permissions Flow (Phase 4):** `TeamManagementScreen` & `MembersProvider` allow owners/authorized admins to generate single-use, expiring staff invitations via `create_staff_invitation` RPC (raw token shown once; SHA-256 `token_hash` persisted in `institution_invitations`), revoke pending invites, configure per-module overrides in `institution_member_permissions`, and deactivate members without deleting historical records. Invitees redeem tokens via `accept_institution_invitation` RPC. `WorkspaceProvider` loads effective permissions via `get_my_module_permissions` and enforces category-level view/edit restrictions in `CalculatorScreen` and report actions alongside PostgreSQL RLS.
+5. **Vehicle Activity Flow (Phase 5):** When logged into an active workspace, `VehicleLedgerWidget` binds `VehicleProvider` to `(WorkspaceProvider.activeInstitutionId, activePeriodId)`. Form submissions validate via `ActivityValidators`, check permissions in `VehicleProvider`, and write directly to `public.vehicle_activities` through `VehicleRepository` / `ActivityRepositoryBase`, where `validate_activity_period_and_audit()` verifies period ownership/status/month bounds and stamps `created_by`/`updated_by` from `auth.uid()`.
 3. **Calculator & Calculation Flow (In-Memory):**
    - `CalculatorEngine()` singleton initializes hardcoded sample data in `_loadDefaults()`.
    - Ledger widgets directly mutate fields on row model instances (`VehicleRow`, `EnergyRow`, etc.) and call `_engine.refresh()`.

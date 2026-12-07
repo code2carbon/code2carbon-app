@@ -241,13 +241,42 @@ class WorkspaceSwitcherSheet extends StatelessWidget {
                     ),
                   ),
 
-                if (workspace.periods.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'Reporting Period',
-                    style: AppTypography.labelLarge.copyWith(fontSize: 13),
-                  ),
-                  const SizedBox(height: 8),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Reporting Period',
+                      style: AppTypography.labelLarge.copyWith(fontSize: 13),
+                    ),
+                    if (workspace.activeMembership?.isAdminOrOwner ?? false)
+                      TextButton.icon(
+                        onPressed: () =>
+                            _showCreatePeriodDialog(context, workspace),
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('New Period'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (workspace.periods.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: const Text(
+                      'No reporting period found for this institution yet. Create one (e.g. FY 2026-27) to start logging activities.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF92400E),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  )
+                else
                   DropdownButtonFormField<String>(
                     value: activePeriod?.id,
                     decoration: const InputDecoration(
@@ -271,7 +300,6 @@ class WorkspaceSwitcherSheet extends StatelessWidget {
                       }
                     },
                   ),
-                ],
 
                 const SizedBox(height: 18),
                 ElevatedButton.icon(
@@ -369,6 +397,130 @@ class WorkspaceSwitcherSheet extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _showCreatePeriodDialog(
+    BuildContext context,
+    WorkspaceProvider workspace,
+  ) async {
+    final defaults = InstitutionService.defaultReportingPeriod();
+    final nameCtrl = TextEditingController(text: defaults.name);
+    var start = defaults.startDate;
+    var end = defaults.endDate;
+    String? errorText;
+    bool saving = false;
+    final fmt = DateFormat('dd MMM yyyy');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Create Reporting Period'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Period Name',
+                  hintText: 'e.g. FY 2026-27',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final p = await showDatePicker(
+                          context: ctx,
+                          initialDate: start,
+                          firstDate: DateTime(2015),
+                          lastDate: DateTime(2040),
+                        );
+                        if (p != null) setDialogState(() => start = p);
+                      },
+                      child: Text('From: ${fmt.format(start)}',
+                          style: const TextStyle(fontSize: 11.5)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final p = await showDatePicker(
+                          context: ctx,
+                          initialDate: end,
+                          firstDate: DateTime(2015),
+                          lastDate: DateTime(2040),
+                        );
+                        if (p != null) setDialogState(() => end = p);
+                      },
+                      child: Text('To: ${fmt.format(end)}',
+                          style: const TextStyle(fontSize: 11.5)),
+                    ),
+                  ),
+                ],
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  errorText!,
+                  style: const TextStyle(color: AppColors.error, fontSize: 12),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        saving = true;
+                        errorText = null;
+                      });
+                      final res = await workspace.createReportingPeriod(
+                        name: nameCtrl.text.trim(),
+                        startDate: start,
+                        endDate: end,
+                      );
+                      if (!ctx.mounted) return;
+                      if (res.success) {
+                        Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(res.message ?? 'Period created.'),
+                              backgroundColor: AppColors.primary,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      } else {
+                        setDialogState(() {
+                          saving = false;
+                          errorText = res.message;
+                        });
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
   }
 }
 

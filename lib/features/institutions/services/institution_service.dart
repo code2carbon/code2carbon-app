@@ -117,6 +117,28 @@ class InstitutionService {
     );
   }
 
+  Future<ReportingPeriod> createReportingPeriod({
+    required String institutionId,
+    required String userId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final nameErr = validateRequiredName(name, label: 'Reporting period name');
+    if (nameErr != null) throw AppException(nameErr);
+
+    final dateErr = validatePeriodDates(startDate, endDate);
+    if (dateErr != null) throw AppException(dateErr);
+
+    return _repository.createReportingPeriod(
+      institutionId: institutionId,
+      userId: userId,
+      name: name,
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
   static String mapErrorMessage(Object error) {
     if (error is AppException) return error.message;
     if (error is PostgrestException) {
