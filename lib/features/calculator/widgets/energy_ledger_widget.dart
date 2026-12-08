@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../attachments/models/attachment_model.dart';
+import '../../attachments/widgets/record_attachments_sheet.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/energy_activity_model.dart';
@@ -490,6 +492,15 @@ class _PersistedEnergyCard extends StatelessWidget {
               '${item.monthlyConsumptionKwh.toStringAsFixed(0)} kWh × ${item.factor}',
           result: '${item.monthlyTons.toStringAsFixed(3)} tCO₂e/mo',
           color: const Color(0xFF2563EB),
+        ),
+        const SizedBox(height: 8),
+        RecordAttachmentsButton(
+          title: '${item.meterNumber} (${DateFormat('MMM yyyy').format(item.reportingMonth)})',
+          module: AppModule.energy,
+          attachmentKind: AttachmentKind.energyBill,
+          relatedTable: 'energy_activities',
+          relatedRecordId: item.id,
+          reportingPeriodId: item.reportingPeriodId,
         ),
       ],
     );

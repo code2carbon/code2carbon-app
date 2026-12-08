@@ -316,4 +316,21 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 8 files).
 - `flutter test`: Executed — 71/71 passed (`test/dashboard_test.dart` 3/3, plus all 68 prior tests).
-- Live Supabase Dashboard verification across empty, partial/full, multi-staff, and period switching: **Pending manual device verification**.
+- Live Supabase Dashboard verification across empty, partial/full, multi-staff, and period switching: **Verified live by user**.
+
+## [Phase 9] — Attachments & Private Supabase Storage (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080012_phase9_storage_and_attachments.sql`: Created 3 private Storage buckets (`institution-assets`, `activity-evidence`, `reports`), `try_storage_institution_id()` helper, `storage.objects` tenant/module RLS policies, `validate_attachment_period_and_audit()` trigger, and Table #17 (`institution_attachments`).
+- `lib/features/attachments/` (`attachment_model.dart`, `attachment_repository.dart`, `attachment_provider.dart`, `record_attachments_sheet.dart`).
+- `test/attachments_test.dart` (4 unit & widget tests for model parsing, file extension/size validation, sanitized `{institution_id}/...` storage paths, `StorageException` error mapping, and `RecordAttachmentsButton` UI).
+
+### Changed
+- `lib/features/calculator/widgets/institution_profile_card.dart`: Wired **College Logo**, **Campus Photo**, and **Layout Plan** tiles to `AttachmentProvider` (`institution-assets` private bucket) with signed-URL open & delete when signed in (preserving guest preview mode).
+- `lib/features/calculator/widgets/energy_ledger_widget.dart` & `generator_ledger_widget.dart`: Added `RecordAttachmentsButton` onto persisted records for uploading/viewing/deleting utility bills and fuel receipts in `activity-evidence`.
+- `lib/app/main_navigation_shell.dart`: Synced `AttachmentProvider` with `WorkspaceProvider`.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 9 files).
+- `flutter test`: Executed — 75/75 passed (`test/attachments_test.dart` 4/4, plus all 71 prior tests).
+- Live Supabase Storage bucket upload, signed-URL preview, delete & cross-institution RLS test: **Pending SQL migration apply & manual verification**.

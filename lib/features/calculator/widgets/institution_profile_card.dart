@@ -2,8 +2,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../attachments/models/attachment_model.dart';
+import '../../attachments/providers/attachment_provider.dart';
+import '../../institutions/providers/workspace_provider.dart';
+import '../../members/models/member_models.dart';
 import '../services/calculator_engine.dart';
 
 class InstitutionProfileCard extends StatefulWidget {
@@ -15,6 +20,8 @@ class InstitutionProfileCard extends StatefulWidget {
 
 class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
   final _engine = CalculatorEngine();
+  final _workspace = WorkspaceProvider();
+  final _attachmentProvider = AttachmentProvider();
 
   late TextEditingController _nameController;
   late TextEditingController _addressController;
@@ -81,40 +88,119 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
   Future<void> _pickLogo() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        _engine.profile.logoPath = picked.path;
-        _engine.profile.logoFileName = picked.name;
-      });
-      _engine.refresh();
+    if (picked == null) return;
+    if (_workspace.hasActiveWorkspace) {
+      final bytes = await picked.readAsBytes();
+      await _uploadInstitutionAsset(
+        attachmentKind: AttachmentKind.logo,
+        fileName: picked.name,
+        bytes: bytes,
+      );
+      return;
     }
+    setState(() {
+      _engine.profile.logoPath = picked.path;
+      _engine.profile.logoFileName = picked.name;
+    });
+    _engine.refresh();
   }
 
   Future<void> _pickPhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        _engine.profile.collegePhotoPath = picked.path;
-        _engine.profile.photoFileName = picked.name;
-      });
-      _engine.refresh();
+    if (picked == null) return;
+    if (_workspace.hasActiveWorkspace) {
+      final bytes = await picked.readAsBytes();
+      await _uploadInstitutionAsset(
+        attachmentKind: AttachmentKind.campusPhoto,
+        fileName: picked.name,
+        bytes: bytes,
+      );
+      return;
     }
+    setState(() {
+      _engine.profile.collegePhotoPath = picked.path;
+      _engine.profile.photoFileName = picked.name;
+    });
+    _engine.refresh();
   }
 
   Future<void> _pickLayoutPlan() async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+      allowedExtensions: InstitutionAttachment.allowedExtensions,
     );
-    if (result.isNotEmpty) {
-      final file = result.first;
-      setState(() {
-        _engine.profile.layoutPlanPath = file.path;
-        _engine.profile.layoutFileName = file.name;
-      });
-      _engine.refresh();
+    if (result.isEmpty) return;
+    final file = result.first;
+    if (_workspace.hasActiveWorkspace) {
+      final bytes = await file.readAsBytes();
+      await _uploadInstitutionAsset(
+        attachmentKind: AttachmentKind.layoutPlan,
+        fileName: file.name,
+        bytes: bytes,
+      );
+      return;
     }
+    setState(() {
+      _engine.profile.layoutPlanPath = file.path;
+      _engine.profile.layoutFileName = file.name;
+    });
+    _engine.refresh();
+  }
+
+  Future<void> _uploadInstitutionAsset({
+    required String attachmentKind,
+    required String fileName,
+    required dynamic bytes,
+  }) async {
+    final instId = _workspace.activeInstitutionId;
+    if (instId == null) return;
+    final res = await _attachmentProvider.uploadBytes(
+      bucketId: AttachmentBuckets.institutionAssets,
+      attachmentKind: attachmentKind,
+      module: AppModule.attachments,
+      reportingPeriodId: _workspace.activePeriodId,
+      relatedTable: 'institutions',
+      relatedRecordId: instId,
+      fileName: fileName,
+      bytes: bytes,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res.message ?? 'Done'),
+        backgroundColor: res.success ? AppColors.primary : AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _openCloudAsset(InstitutionAttachment asset) async {
+    final res = await _attachmentProvider.getSignedUrl(asset);
+    if (!mounted) return;
+    if (!res.success || res.url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.message ?? 'Unable to open file.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    await launchUrl(Uri.parse(res.url!), mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _removeCloudAsset(InstitutionAttachment asset) async {
+    final res = await _attachmentProvider.deleteAttachment(asset);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res.message ?? 'Removed.'),
+        backgroundColor: res.success ? AppColors.primary : AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   static const _fieldStyle = TextStyle(
@@ -327,56 +413,98 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
         // ── Section: Institutional Attachments ───────────────────
         const _SectionLabel(title: 'Institutional Attachments', icon: Icons.attach_file_rounded),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _FileUploadTile(
-                label: 'College Logo',
-                fileName: _engine.profile.logoFileName,
-                icon: Icons.image_outlined,
-                onPick: _pickLogo,
-                onRemove: () {
-                  setState(() {
-                    _engine.profile.logoPath = null;
-                    _engine.profile.logoFileName = null;
-                  });
-                  _engine.refresh();
-                },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _FileUploadTile(
-                label: 'Campus Photo',
-                fileName: _engine.profile.photoFileName,
-                icon: Icons.camera_alt_outlined,
-                onPick: _pickPhoto,
-                onRemove: () {
-                  setState(() {
-                    _engine.profile.collegePhotoPath = null;
-                    _engine.profile.photoFileName = null;
-                  });
-                  _engine.refresh();
-                },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _FileUploadTile(
-                label: 'Layout Plan',
-                fileName: _engine.profile.layoutFileName,
-                icon: Icons.map_outlined,
-                onPick: _pickLayoutPlan,
-                onRemove: () {
-                  setState(() {
-                    _engine.profile.layoutPlanPath = null;
-                    _engine.profile.layoutFileName = null;
-                  });
-                  _engine.refresh();
-                },
-              ),
-            ),
-          ],
+        ListenableBuilder(
+          listenable: Listenable.merge([_workspace, _attachmentProvider]),
+          builder: (context, _) {
+            final isCloud = _workspace.hasActiveWorkspace;
+            final logoAsset = isCloud
+                ? _attachmentProvider.latestAssetForKind(AttachmentKind.logo)
+                : null;
+            final photoAsset = isCloud
+                ? _attachmentProvider
+                    .latestAssetForKind(AttachmentKind.campusPhoto)
+                : null;
+            final layoutAsset = isCloud
+                ? _attachmentProvider
+                    .latestAssetForKind(AttachmentKind.layoutPlan)
+                : null;
+
+            return Row(
+              children: [
+                Expanded(
+                  child: _FileUploadTile(
+                    label: 'College Logo',
+                    fileName: isCloud
+                        ? logoAsset?.fileName
+                        : _engine.profile.logoFileName,
+                    icon: Icons.image_outlined,
+                    onPick: logoAsset != null
+                        ? () => _openCloudAsset(logoAsset)
+                        : _pickLogo,
+                    onRemove: () {
+                      if (logoAsset != null) {
+                        _removeCloudAsset(logoAsset);
+                        return;
+                      }
+                      setState(() {
+                        _engine.profile.logoPath = null;
+                        _engine.profile.logoFileName = null;
+                      });
+                      _engine.refresh();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _FileUploadTile(
+                    label: 'Campus Photo',
+                    fileName: isCloud
+                        ? photoAsset?.fileName
+                        : _engine.profile.photoFileName,
+                    icon: Icons.camera_alt_outlined,
+                    onPick: photoAsset != null
+                        ? () => _openCloudAsset(photoAsset)
+                        : _pickPhoto,
+                    onRemove: () {
+                      if (photoAsset != null) {
+                        _removeCloudAsset(photoAsset);
+                        return;
+                      }
+                      setState(() {
+                        _engine.profile.collegePhotoPath = null;
+                        _engine.profile.photoFileName = null;
+                      });
+                      _engine.refresh();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _FileUploadTile(
+                    label: 'Layout Plan',
+                    fileName: isCloud
+                        ? layoutAsset?.fileName
+                        : _engine.profile.layoutFileName,
+                    icon: Icons.map_outlined,
+                    onPick: layoutAsset != null
+                        ? () => _openCloudAsset(layoutAsset)
+                        : _pickLayoutPlan,
+                    onRemove: () {
+                      if (layoutAsset != null) {
+                        _removeCloudAsset(layoutAsset);
+                        return;
+                      }
+                      setState(() {
+                        _engine.profile.layoutPlanPath = null;
+                        _engine.profile.layoutFileName = null;
+                      });
+                      _engine.refresh();
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 16),
       ],

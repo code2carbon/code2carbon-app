@@ -7,25 +7,25 @@
 ---
 
 ## Current Phase & Task
-- **Current Phase:** Phase 8 — Real Dashboard (`IMPLEMENTED` — Phase 7 `VERIFIED` live; `DashboardRepository`, `DashboardMapper`, `DashboardProvider`, live `DashboardScreen`, period-over-period comparisons, and safe zero/single-point charts implemented; 71/71 automated tests passing; live Dashboard verification pending)
-- **Current Task:** Verify live `DashboardScreen` across empty, partial/full inventory, multi-staff, and period/institution switching before starting Phase 9 (Attachments & Supabase Storage)
-- **Next Recommended Action:** Test `DashboardScreen` live on your workspace, then approve moving to **Phase 9: Attachments & Supabase Storage** (`institution_attachments` #17).
+- **Current Phase:** Phase 9 — Attachments & Supabase Storage (`IMPLEMENTED` — Phase 8 `VERIFIED` live; 3 private Storage buckets `institution-assets`, `activity-evidence`, `reports`, Storage & table RLS policies, `institution_attachments` #17, `AttachmentProvider`, signed URLs, and Profile/Energy/Generator upload UIs implemented; 75/75 automated tests passing; live upload/RLS verification pending)
+- **Current Task:** Apply `202612080012_phase9_storage_and_attachments.sql` in Supabase SQL Editor and test file upload, signed URL preview, delete, and cross-institution isolation before starting Phase 10 (PDF Reports & Report History)
+- **Next Recommended Action:** Run migration `202612080012`, test uploads in **Calculator → Profile / Energy / Generators**, then approve moving to **Phase 10: PDF Reports & Report History (`institution_reports`)**.
 
 ---
 
 ## Current Architecture Summary
 - **Frontend:** Flutter (Dart SDK `^3.13.0`), feature-based structure (`lib/app/`, `lib/core/`, `lib/shared/`, `lib/features/`).
-- **State Management:** Singleton `ChangeNotifier` (`AuthProvider`, `WorkspaceProvider`, `VehicleProvider`, `EnergyProvider`, `GeneratorProvider`, `LpgProvider`, `PaperProvider`, `SolarProvider`, `TreeProvider`, `WasteProvider`, `CalculationSnapshotProvider`, `DashboardProvider`, plus `CalculatorEngine` for guest preview) and local widget `StatefulWidget` state (`NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
-- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart`. Phases 1–7 tables (1–16), triggers, and RPCs are verified on Supabase. Phase 8 wires `DashboardScreen` to live workspace activity providers and `calculation_snapshots` (including cross-period comparisons). Tables 17–18 (`institution_attachments`, `institution_reports`) remain pending in Phases 9–10.
-- **Persistence:** User auth sessions, institutions, memberships, permissions, reporting periods, all 8 activity categories, and period `calculation_snapshots` are persisted in Supabase PostgreSQL, powering both Calculator Summary and Dashboard analytics. Planner baseline, PDF report archive, and Storage attachments remain pending in Phases 9–11.
+- **State Management:** Singleton `ChangeNotifier` (`AuthProvider`, `WorkspaceProvider`, `VehicleProvider`, `EnergyProvider`, `GeneratorProvider`, `LpgProvider`, `PaperProvider`, `SolarProvider`, `TreeProvider`, `WasteProvider`, `CalculationSnapshotProvider`, `DashboardProvider`, `AttachmentProvider`, plus `CalculatorEngine` for guest preview) and local widget `StatefulWidget` state (`NetZeroPlannerScreen`, `EcoBotChatDrawer`, `EsgAuditSimulatorSheet`).
+- **Backend / Supabase:** `supabase_flutter` (`^2.18.3`) initialized via `SupabaseService.initialize()` in `lib/main.dart`. Phases 1–8 tables (1–16), triggers, and RPCs are verified on Supabase. Phase 9 adds private Storage buckets (`institution-assets`, `activity-evidence`, `reports`), Storage RLS policies, and `institution_attachments` (#17) with signed URL retrieval. Table #18 (`institution_reports`) remains pending in Phase 10.
+- **Persistence:** User auth sessions, institutions, memberships, permissions, reporting periods, all 8 activity categories, `calculation_snapshots`, and `institution_attachments` + private Storage files are persisted in Supabase. Planner baseline & PDF report archive (`institution_reports` #18) remain pending in Phases 10–11.
 
 ---
 
 ## Phase Completion Summary
-- **Overall Completion:** Phase 8 implemented (Phases 0, 1, 3, 4, 5, 6 & 7 verified; Phase 2 Password Reset re-test deferred; Phase 8 Real Dashboard automated tests passed, live verification pending)
-- **Completed Phases:** Phase 0 (`VERIFIED`), Phase 1 (`VERIFIED`), Phase 3 (`VERIFIED`), Phase 4 (`VERIFIED`), Phase 5 (`VERIFIED`), Phase 6 (`VERIFIED`), Phase 7 (`VERIFIED`)
-- **In-Progress Tasks:** Phase 2 (`TESTING` — Password Reset re-test deferred), Phase 8 (`IMPLEMENTED` — awaiting live Dashboard verification)
-- **Pending Phases:** Phases 9–12
+- **Overall Completion:** Phase 9 implemented (Phases 0, 1, 3, 4, 5, 6, 7 & 8 verified; Phase 2 Password Reset re-test deferred; Phase 9 automated tests passed, live upload/RLS verification pending)
+- **Completed Phases:** Phase 0 (`VERIFIED`), Phase 1 (`VERIFIED`), Phase 3 (`VERIFIED`), Phase 4 (`VERIFIED`), Phase 5 (`VERIFIED`), Phase 6 (`VERIFIED`), Phase 7 (`VERIFIED`), Phase 8 (`VERIFIED`)
+- **In-Progress Tasks:** Phase 2 (`TESTING` — Password Reset re-test deferred), Phase 9 (`IMPLEMENTED` — awaiting live SQL migration & upload/signed-URL test)
+- **Pending Phases:** Phases 10–12
 - **Blocked Tasks:** None
 
 ---
@@ -46,5 +46,5 @@
 ## Important Notes
 - **Scope Rule:** Only `mobile_app/` is authoritative. External folders outside `mobile_app/` must **not** be referenced for Supabase configuration, schema, or backend code.
 - **Unstaged Changes Preserved:** Local unstaged edits in `IMPLEMENTATION_PLAN.md`, `lib/core/constants/api_constants.dart`, and `lib/main.dart` were intentionally kept uncommitted per user instruction.
-- **Test Baseline:** `flutter test` passes 71/71 tests (`test/auth_test.dart`: 7/7, `test/institution_test.dart`: 5/5, `test/members_test.dart`: 4/4, `test/vehicle_activity_test.dart`: 5/5, `test/energy_activity_test.dart`: 4/4, `test/generator_activity_test.dart`: 4/4, `test/lpg_activity_test.dart`: 4/4, `test/paper_activity_test.dart`: 4/4, `test/solar_activity_test.dart`: 4/4, `test/tree_activity_test.dart`: 4/4, `test/waste_activity_test.dart`: 4/4, `test/emission_calculation_test.dart`: 4/4, `test/dashboard_test.dart`: 3/3, `test/widget_test.dart`: 15/15).
+- **Test Baseline:** `flutter test` passes 75/75 tests (`test/auth_test.dart`: 7/7, `test/institution_test.dart`: 5/5, `test/members_test.dart`: 4/4, `test/vehicle_activity_test.dart`: 5/5, `test/energy_activity_test.dart`: 4/4, `test/generator_activity_test.dart`: 4/4, `test/lpg_activity_test.dart`: 4/4, `test/paper_activity_test.dart`: 4/4, `test/solar_activity_test.dart`: 4/4, `test/tree_activity_test.dart`: 4/4, `test/waste_activity_test.dart`: 4/4, `test/emission_calculation_test.dart`: 4/4, `test/dashboard_test.dart`: 3/3, `test/attachments_test.dart`: 4/4, `test/widget_test.dart`: 15/15).
 

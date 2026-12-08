@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../features/auth/providers/auth_provider.dart';
+import '../features/attachments/providers/attachment_provider.dart';
 import '../features/auth/widgets/auth_modal_sheet.dart';
 import '../features/auth/widgets/set_new_password_sheet.dart';
 import '../features/calculator/providers/calculation_snapshot_provider.dart';
@@ -75,6 +76,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     WasteProvider().syncWithWorkspace(_workspaceProvider);
     CalculationSnapshotProvider().syncWithWorkspace(_workspaceProvider);
     DashboardProvider().syncWithWorkspace(_workspaceProvider);
+    AttachmentProvider().syncWithWorkspace(_workspaceProvider);
     final deactivated = _workspaceProvider.deactivationMessage;
     if (deactivated != null) {
       _workspaceProvider.clearDeactivationMessage();

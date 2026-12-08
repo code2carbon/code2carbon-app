@@ -62,13 +62,13 @@
 - [x] Persist `calculation_snapshots` with factor & calculation versions (`VERIFIED` live)
 
 ## 8. Dashboard & Net-Zero Planner
-- [x] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`IMPLEMENTED` — live test pending)
+- [x] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`VERIFIED` live)
 - [ ] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`NOT STARTED` — Phase 11)
-- [x] Implement loading, empty, and error states (`IMPLEMENTED` — live test pending)
+- [x] Implement loading, empty, and error states (`VERIFIED` live)
 
 ## 9. Storage, Attachments & PDF Reports
-- [ ] Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) + policies (`NOT STARTED`)
-- [ ] Upload/signed-URL preview/delete for institution assets & activity bills (`NOT STARTED`)
+- [x] Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) + policies (`IMPLEMENTED` — live SQL apply pending)
+- [x] Upload/signed-URL preview/delete for institution assets & activity bills (`IMPLEMENTED` — live upload test pending)
 - [ ] Generate PDFs from verified DB snapshots + upload to `reports` + `institution_reports` history (`NOT STARTED`)
 
 ## 10. Cleanup & Final Verification

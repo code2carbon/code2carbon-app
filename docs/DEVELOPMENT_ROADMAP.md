@@ -61,14 +61,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Known-input/expected-output calculation tests across all categories and scopes.
 
 ## Phase 8: Real Dashboard
-- **Status:** `IMPLEMENTED` *(71/71 tests passing; live Dashboard verification pending)*
+- **Status:** `VERIFIED` *(Real Dashboard live analytics, zero-data handling, and comparisons verified)*
 - **Dependencies:** Phase 7
 - **Description:** Replace hardcoded `DashboardDataModel.defaultData` with queries over saved institution + reporting period records and snapshots. Support Scope 1/2/3, gross, offsets, net, category breakdown, monthly trends, period comparisons, per-capita and spatial intensity metrics, plus loading/empty/error states.
 - **Completion Criteria:** Zero hardcoded sample values on `DashboardScreen`.
 - **Testing Requirements:** Empty institution, partial/full categories, multi-staff, period/institution switching.
 
 ## Phase 9: Attachments and Supabase Storage
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(75/75 tests passing; live bucket & upload verification pending)*
 - **Dependencies:** Phase 6
 - **Description:** Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) with `{institution_id}/{reporting_period_id}/...` paths, RLS/Storage policies, signed URLs, metadata in `institution_attachments`, progress/validation/error handling.
 - **Completion Criteria:** No local device paths stored as cloud references; cross-institution access blocked.

@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../attachments/models/attachment_model.dart';
+import '../../attachments/widgets/record_attachments_sheet.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/generator_activity_model.dart';
@@ -483,6 +485,15 @@ class _PersistedGeneratorCard extends StatelessWidget {
               '${item.monthlyFuelConsumptionLitres.toStringAsFixed(0)} L × ${item.factor}',
           result: '${item.monthlyTons.toStringAsFixed(3)} tCO₂e/mo',
           color: const Color(0xFFD97706),
+        ),
+        const SizedBox(height: 8),
+        RecordAttachmentsButton(
+          title: '${item.generatorType} (${DateFormat('MMM yyyy').format(item.reportingMonth)})',
+          module: AppModule.generators,
+          attachmentKind: AttachmentKind.generatorBill,
+          relatedTable: 'generator_activities',
+          relatedRecordId: item.id,
+          reportingPeriodId: item.reportingPeriodId,
         ),
       ],
     );

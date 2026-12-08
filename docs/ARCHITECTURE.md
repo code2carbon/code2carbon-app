@@ -42,6 +42,11 @@ lib/
         auth_form_content.dart
         auth_modal_sheet.dart
         set_new_password_sheet.dart
+    attachments/
+      models/attachment_model.dart        # Bucket constants, validation, sanitized tenant paths
+      providers/attachment_provider.dart  # Workspace-scoped attachment state & signed URLs
+      repositories/attachment_repository.dart # Private Storage upload/signed-URL/delete + metadata table
+      widgets/record_attachments_sheet.dart # Reusable bill/evidence upload & preview modal
     calculator/
       models/
         institution_profile.dart
@@ -147,7 +152,8 @@ lib/
   - `202612080009_phase6_tree_activities.sql`: Adds Table #13 (`tree_activities`) for native/custom tree carbon sinks (`species_key`, `custom_species_name`, `tree_count`, `custom_absorption_rate_kg`), indexes, integrity triggers, grants, and module-level RLS policies (`trees`).
   - `202612080010_phase6_waste_activities.sql`: Adds Table #14 (`waste_activities`) for recycled waste offsets (`material_key`, `monthly_recycled_kg`), indexes, integrity triggers, grants, and module-level RLS policies (`waste`).
   - `202612080011_phase7_emission_factors_and_snapshots.sql`: Adds Table #15 (`emission_factors` seeded with `v1.0.0` coefficients), Table #16 (`calculation_snapshots`), and `SECURITY DEFINER` `recompute_calculation_snapshot(...)` RPC (`calc-v1.0.0`).
-- **Not Yet Implemented:** Attachment & report tables (`institution_attachments` #17, `institution_reports` #18) and Storage buckets/policies (Phases 9–10).
+  - `202612080012_phase9_storage_and_attachments.sql`: Creates 3 private Storage buckets (`institution-assets`, `activity-evidence`, `reports`), `try_storage_institution_id()` helper, Storage object RLS policies, and Table #17 (`institution_attachments`).
+- **Not Yet Implemented:** Report history table (`institution_reports` #18) and archive flow (Phase 10).
 
 ---
 
@@ -167,5 +173,5 @@ lib/
 5. **Report Flow (Local Only):**
    - `PdfPreviewScreen` passes the `CalculatorEngine()` singleton to `PdfReportGenerator.generateAccreditedReport(engine)` and previews/shares via `printing`.
    - `FinalSummaryTab._syncToCloudAndGenerateAiInsights()` simulates sync with a `1200ms` delay and displays a hardcoded string.
-6. **Storage Structure:** Not yet implemented. Picked files (`image_picker` / `file_picker`) store raw local file paths in memory only.
+6. **Storage Structure (Phase 9):** Private buckets `institution-assets`, `activity-evidence`, and `reports` enforce `{institution_id}/...` tenant path RLS. `AttachmentProvider` uploads binary files via `FilePicker` / `ImagePicker`, records metadata in `public.institution_attachments`, opens files using short-lived Signed URLs, and deletes both DB rows and Storage objects cleanly.
 
