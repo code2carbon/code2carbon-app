@@ -34,6 +34,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   final _reportProvider = ReportProvider();
   final _engine = CalculatorEngine();
   String? _archiveError;
+  String? _archiveSuccess;
 
   Future<Uint8List> _buildPdfBytes() async {
     if (_workspace.hasActiveWorkspace &&
@@ -69,7 +70,10 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   }
 
   Future<void> _archiveReport({required bool finalize}) async {
-    setState(() => _archiveError = null);
+    setState(() {
+      _archiveError = null;
+      _archiveSuccess = null;
+    });
 
     if (finalize) {
       final confirm = await showDialog<bool>(
@@ -108,18 +112,9 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Archived.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: 'View History',
-          textColor: Colors.white,
-          onPressed: _openHistory,
-        ),
-      ),
-    );
+    setState(() {
+      _archiveSuccess = res.message ?? 'Archived.';
+    });
   }
 
   void _openHistory() {
@@ -210,6 +205,55 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                     ],
                   ),
                 ),
+              if (_archiveSuccess != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  color: const Color(0xFFECFDF5),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline_rounded,
+                        color: AppColors.primaryDark,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _archiveSuccess!,
+                          style: const TextStyle(
+                            color: Color(0xFF065F46),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _openHistory,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primaryDark,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'View History',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                        onPressed: () => setState(() => _archiveSuccess = null),
+                        constraints: const BoxConstraints(),
+                        padding: EdgeInsets.zero,
+                      ),
+                    ],
+                  ),
+                ),
               Expanded(
                 child: PdfPreview(
                   build: (format) => _buildPdfBytes(),
@@ -220,8 +264,16 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                   pdfFileName: fileName,
                 ),
               ),
-              if (canArchive)
-                Container(
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: !canArchive
+          ? null
+          : ListenableBuilder(
+              listenable: _reportProvider,
+              builder: (context, _) {
+                return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -262,11 +314,9 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                       ],
                     ),
                   ),
-                ),
-            ],
-          );
-        },
-      ),
+                );
+              },
+            ),
     );
   }
 }

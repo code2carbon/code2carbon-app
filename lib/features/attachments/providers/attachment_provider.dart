@@ -70,6 +70,7 @@ class AttachmentProvider extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    _boundInstitutionId ??= WorkspaceProvider().activeInstitutionId;
     final instId = _boundInstitutionId;
     if (instId == null || !SupabaseService.isInitialized) return;
 
@@ -175,6 +176,19 @@ class AttachmentProvider extends ChangeNotifier {
         url: null,
         message: AttachmentRepository.mapStorageError(e),
       );
+    }
+  }
+
+  /// Downloads binary bytes for an attachment (e.g. institution logo for PDF embedding).
+  Future<Uint8List?> downloadAttachmentBytes(InstitutionAttachment item) async {
+    if (!SupabaseService.isInitialized) return null;
+    try {
+      return await _repository.downloadBytes(
+        bucketId: item.bucketId,
+        storagePath: item.storagePath,
+      );
+    } catch (_) {
+      return null;
     }
   }
 

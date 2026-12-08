@@ -119,6 +119,17 @@ class AttachmentRepository {
     }
   }
 
+  Future<Uint8List> downloadBytes({
+    required String bucketId,
+    required String storagePath,
+  }) async {
+    try {
+      return await _client.storage.from(bucketId).download(storagePath);
+    } catch (e) {
+      throw AppException(mapStorageError(e));
+    }
+  }
+
   Future<void> deleteAttachment(InstitutionAttachment item) async {
     try {
       await _client

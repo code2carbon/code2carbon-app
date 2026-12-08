@@ -1,6 +1,6 @@
 # CarbonTrack Mobile Application — Implementation Plan
 
-This document outlines the detailed roadmap for developing the Flutter mobile application in `mobile_app/`, reproducing the design, functionality, user flows, and calculation accuracy of the local `carbontrack` web platform.
+This document outlines the detailed roadmap for developing the self-contained Flutter mobile application in `mobile_app/`. All implementation, calculations, UI, and backend/Supabase integrations are designed and maintained independently within `mobile_app/`.
 
 ---
 
@@ -8,7 +8,7 @@ This document outlines the detailed roadmap for developing the Flutter mobile ap
 
 - **Framework**: Flutter (Channel Stable 3.47.0+, Dart 3.13.0+)
 - **Folder Convention**: Feature-based architecture (`features/<feature_name>/screens`, `widgets`, `models`, `services`)
-- **Backend Services**: Supabase Edge Function (`generate-insights`) + Supabase Database table (`emissions_submissions`)
+- **Backend Services**: Independent Supabase project dedicated to `mobile_app/` (configured via `SUPABASE_URL` / `SUPABASE_ANON_KEY` `--dart-define` values, with offline-first local fallback)
 - **Theme & Design**:
   - Primary: Emerald Green `#10B981` (Accents: `#064E3B`, `#F0FDF4`)
   - Secondary: Sky Blue `#3B82F6` (Accents: `#2980B9`, `#EFF6FF`)
@@ -23,7 +23,7 @@ This document outlines the detailed roadmap for developing the Flutter mobile ap
 
 ### Phase 0: Project Foundation & Design System
 - Setup `pubspec.yaml` with core dependencies (`google_fonts`, `supabase_flutter`, `fl_chart`, `pdf`, `printing`, `image_picker`, `file_picker`, `share_plus`, `path_provider`, `shared_preferences`, `intl`, `url_launcher`).
-- Establish `AppColors`, `AppTypography`, `AppTheme` matching `carbontrack/styles.css`.
+- Establish `AppColors`, `AppTypography`, `AppTheme` for the mobile design system.
 - Define calculation coefficients in `core/constants/emission_factors.dart`.
 - Setup `PROJECT_PROGRESS.md`.
 
@@ -86,10 +86,10 @@ This document outlines the detailed roadmap for developing the Flutter mobile ap
 - Per-capita and spatial emission intensity metrics.
 - Persistent docked summary widget.
 
-### Phase 12: Supabase Cloud Sync & AI Insights Integration
-- Submission to Supabase database table `emissions_submissions`.
-- Edge Function `generate-insights` integration with Google Gemini 1.5 Flash.
-- Transparent deterministic analytics engine fallback.
+### Phase 12: Independent Supabase Cloud Sync & AI Insights Integration
+- Dedicated Supabase schema, auth, and Edge Functions designed independently for `mobile_app/` (without referencing external folders).
+- Runtime configuration via `--dart-define` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) in `core/constants/api_constants.dart`.
+- Transparent deterministic analytics engine fallback when cloud credentials are not configured.
 
 ### Phase 13: Accredited Multi-Page PDF Report Generator
 - ISO 14064-1 & GHG Protocol accredited format matching reference report.
