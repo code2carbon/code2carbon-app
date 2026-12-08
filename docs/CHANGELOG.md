@@ -246,4 +246,20 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Solar files (4 pre-existing lints in unrelated files).
 - `flutter test`: Executed — 56/56 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/solar_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase Solar CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase Solar CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 6 — Category 6/7: Native Trees] — Botanical Tree Sinks CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080009_phase6_tree_activities.sql`: Table #13 (`tree_activities`) supporting native/custom species keys, `tree_count >= 0`, positive `custom_absorption_rate_kg` check for `'other'`, indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'trees'`).
+- `lib/features/calculator/models/tree_activity_model.dart`, `lib/features/calculator/repositories/tree_repository.dart`, `lib/features/calculator/providers/tree_provider.dart`.
+- `test/tree_activity_test.dart` (4 unit & widget tests for JSON parsing & native/custom species absorption rates, payload formatting, workspace guards, and `TreeOffsetWidget` UI).
+
+### Changed
+- `lib/features/calculator/widgets/tree_offset_widget.dart`: Connected directly to `TreeProvider` & Supabase when in an active workspace (preserving guest preview mode), added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states, and cleaned `unnecessary_underscores`.
+- `lib/app/main_navigation_shell.dart`: Synced `TreeProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Tree files (3 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 60/60 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/solar_activity_test.dart` 4/4, `test/tree_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase Tree CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
