@@ -351,4 +351,22 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 10 files).
 - `flutter test`: Executed — 79/79 passed (`test/reports_test.dart` 4/4 including logo-embedded multi-page PDF & all 8 itemized ledger tables, plus all 75 prior tests).
-- Live Supabase PDF archive, version immutability, Report History reload, and signed-URL download test: **Pending SQL migration verification & manual live verification**.
+- Live Supabase PDF archive, version immutability, Report History reload, and signed-URL download test: **Verified live by user** (plus `PdfPreviewScreen` bottom bar overlap fix).
+
+## [Phase 11] — Remove Simulated & Local-Only Implementations (2026-12-09)
+
+### Added
+- `lib/features/calculator/services/workspace_csv_exporter.dart`: Builds properly CSV-escaped institutional ledgers from real Supabase workspace records, active period metadata, and `CalculationSnapshot`.
+- `test/phase11_real_truth_test.dart`: Unit & widget tests verifying `WorkspaceCsvExporter`, zero/negative baselines in `NetZeroPlannerScreen` & `TrajectoryChartWidget`, dynamic `InitiativeModel.fromSnapshot(...)` scaling, `InstitutionProfileCard` guest fallback, live `EsgAuditSimulatorSheet`, and immediate `EcoBotChatDrawer` workspace summary responses.
+
+### Changed
+- `lib/features/institutions/repositories/institution_repository.dart`, `workspace_provider.dart`, & `lib/features/calculator/widgets/institution_profile_card.dart`: Replaced dummy `_engine.profile` text fields in `Calculator -> Profile` with a real synced Supabase Institution summary card featuring **Change / Switch** (`WorkspaceSwitcherSheet`) and owner/admin inline **Edit -> Save Changes to Cloud** (which updates `public.institutions` and recomputes `calculation_snapshots`).
+- `lib/features/calculator/screens/calculator_screen.dart`: Wired `_exportCsv()` to `WorkspaceCsvExporter` when signed into an active workspace (retaining `CalculatorEngine` only in guest preview).
+- `lib/features/planner/screens/net_zero_planner_screen.dart`, `models/initiative_model.dart`, `widgets/trajectory_chart_widget.dart`, & `widgets/forecast_kpi_row.dart`: Removed hardcoded `82.5` baseline defaults; bound Planner baseline and `InitiativeModel.fromSnapshot(...)` reduction amounts dynamically to real `CalculationSnapshot` category totals with explicit empty and net-carbon-negative chart states.
+- `lib/features/dashboard/widgets/esg_audit_simulator_sheet.dart`: Replaced simulated `Future.delayed` steps and `82.50` fallback with real Supabase readiness checks (organizational boundary, activity ledgers, Storage attachments/logo, snapshot & report sync) and live `recomputeAndSaveSnapshot` verification.
+- `lib/features/chatbot/widgets/ecobot_chat_drawer.dart`: Removed fake `Future.delayed` typing indicator and grounded Q&A responses in real active workspace snapshot, attachment, and archived report counts.
+- `lib/features/home/screens/home_screen.dart` & `lib/features/splash/screens/splash_screen.dart`: Removed the last 2 pre-existing `unused_import` warnings.
+
+### Testing
+- `flutter analyze`: Executed — **0 issues found** (0 errors, 0 warnings, 0 infos).
+- `flutter test`: Executed — **83/83 passed** (`test/phase11_real_truth_test.dart` 4/4, plus all 79 prior tests).

@@ -120,6 +120,38 @@ class InstitutionRepository {
     return ReportingPeriod.fromJson(row);
   }
 
+  /// Updates an existing institution profile in `public.institutions` (requires Owner or Admin RLS role).
+  Future<Institution> updateInstitution(Institution updated) async {
+    final row = await _client
+        .from('institutions')
+        .update({
+          'name': updated.name.trim(),
+          'institution_type': updated.institutionType,
+          'address': updated.address.trim(),
+          'city': updated.city.trim(),
+          'state': updated.state.trim(),
+          'country': updated.country.trim().isEmpty
+              ? 'India'
+              : updated.country.trim(),
+          'pincode': updated.pincode.trim(),
+          'contact_email': updated.contactEmail.trim(),
+          'contact_phone': updated.contactPhone.trim(),
+          'website': (updated.website == null || updated.website!.trim().isEmpty)
+              ? null
+              : updated.website!.trim(),
+          'campus_area': updated.campusArea,
+          'built_up_area': updated.builtUpArea,
+          'student_count': updated.studentCount,
+          'faculty_count': updated.facultyCount,
+          'total_population': updated.totalPopulation,
+        })
+        .eq('id', updated.id)
+        .select()
+        .single();
+
+    return Institution.fromJson(row);
+  }
+
   static String _formatDate(DateTime dt) {
     final y = dt.year.toString().padLeft(4, '0');
     final m = dt.month.toString().padLeft(2, '0');

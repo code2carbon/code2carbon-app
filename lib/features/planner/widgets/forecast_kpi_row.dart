@@ -30,7 +30,7 @@ class ForecastKpiRow extends StatelessWidget {
       childAspectRatio: 1.36,
       children: [
         _KpiCard(
-          label: 'Simulated Reduction',
+          label: 'Planned Reduction',
           value: reductionTons.toStringAsFixed(2),
           unit: 'tCO₂e/yr',
           color: AppColors.primary,

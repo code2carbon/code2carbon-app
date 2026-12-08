@@ -75,14 +75,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Upload/view/delete across authorized and unauthorized accounts.
 
 ## Phase 10: PDF Reports and Report History
-- **Status:** `IMPLEMENTED` *(79/79 tests passing; live PDF archive & immutability verification pending)*
+- **Status:** `VERIFIED` *(Verified live: Draft/Finalized archiving, Report History, signed-URL PDF open, institution logo & multi-page tables)*
 - **Dependencies:** Phase 7, Phase 9
 - **Description:** Generate accredited PDFs from saved Supabase records and verified `calculation_snapshots`; upload to private `reports` bucket; persist `institution_reports` rows without silently overwriting finalized reports; add report history view/download.
 - **Completion Criteria:** Traceable snapshots and immutable finalized report records.
 - **Testing Requirements:** Generate, verify numbers against DB snapshot, upload, history download, access control.
 
 ## Phase 11: Remove Simulated and Local-Only Implementations
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(0 `flutter analyze` issues; 82/82 automated tests passing; live verification ready)*
 - **Dependencies:** Phase 10
 - **Description:** Project-wide audit and removal of remaining fake auth, simulated cloud sync, in-memory `CalculatorEngine` defaults, hardcoded baselines (`82.5`), fake audit delays, and conflicting models. Preserve legitimate local preferences.
 - **Completion Criteria:** Supabase confirmed as single source of truth across all screens.

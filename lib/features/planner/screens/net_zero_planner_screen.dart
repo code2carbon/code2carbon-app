@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../calculator/models/calculation_snapshot_model.dart';
+import '../../calculator/providers/calculation_snapshot_provider.dart';
+import '../../calculator/providers/energy_provider.dart';
+import '../../calculator/providers/generator_provider.dart';
+import '../../calculator/providers/lpg_provider.dart';
+import '../../calculator/providers/paper_provider.dart';
+import '../../calculator/providers/solar_provider.dart';
+import '../../calculator/providers/tree_provider.dart';
+import '../../calculator/providers/vehicle_provider.dart';
+import '../../calculator/providers/waste_provider.dart';
+import '../../calculator/services/calculator_engine.dart';
+import '../../institutions/providers/workspace_provider.dart';
 import '../models/initiative_model.dart';
 import '../widgets/forecast_kpi_row.dart';
 import '../widgets/initiative_card.dart';
 import '../widgets/trajectory_chart_widget.dart';
 
 class NetZeroPlannerScreen extends StatefulWidget {
-  final double currentBaselineTons;
+  final double? currentBaselineTons;
 
   const NetZeroPlannerScreen({
     super.key,
-    this.currentBaselineTons = 82.5,
+    this.currentBaselineTons,
   });
 
   @override
@@ -19,143 +31,239 @@ class NetZeroPlannerScreen extends StatefulWidget {
 }
 
 class _NetZeroPlannerScreenState extends State<NetZeroPlannerScreen> {
-  late List<InitiativeModel> _initiatives;
+  final Map<String, bool> _selectedOverrides = {};
+  final _workspace = WorkspaceProvider();
+  final _snapshotProvider = CalculationSnapshotProvider();
 
-  @override
-  void initState() {
-    super.initState();
-    _initiatives = InitiativeModel.defaultInitiatives;
-  }
-
-  void _toggleInitiative(int index, bool value) {
+  void _toggleInitiative(String id, bool value) {
     setState(() {
-      _initiatives[index].isSelected = value;
+      _selectedOverrides[id] = value;
     });
   }
 
-  void _selectAll(bool select) {
+  void _selectAll(List<InitiativeModel> list, bool select) {
     setState(() {
-      for (var init in _initiatives) {
-        init.isSelected = select;
+      for (final item in list) {
+        _selectedOverrides[item.id] = select;
       }
     });
+  }
+
+  ({
+    double baselineTons,
+    String contextLabel,
+    bool isGuest,
+    CalculationSnapshot? snapshot,
+  }) _resolveBaseline() {
+    if (widget.currentBaselineTons != null) {
+      return (
+        baselineTons: widget.currentBaselineTons!,
+        contextLabel: 'Custom Baseline',
+        isGuest: false,
+        snapshot: null,
+      );
+    }
+    if (_workspace.hasActiveWorkspace) {
+      final live = _snapshotProvider.computeLiveSnapshot(_workspace);
+      final saved = _snapshotProvider.savedSnapshot;
+      final effective = (live.grossEmissionsKg == 0 &&
+              live.totalOffsetsKg == 0 &&
+              saved != null)
+          ? saved
+          : live;
+      final instName = _workspace.activeInstitution?.name ?? 'Workspace';
+      final periodName = _workspace.activePeriod?.name ?? '';
+      return (
+        baselineTons: effective.netTons,
+        contextLabel: periodName.isNotEmpty ? '$instName • $periodName' : instName,
+        isGuest: false,
+        snapshot: effective,
+      );
+    }
+
+    final engine = CalculatorEngine();
+    return (
+      baselineTons: engine.netTons,
+      contextLabel: 'Guest Preview (${engine.profile.name})',
+      isGuest: true,
+      snapshot: null,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Compute current planner metrics
-    double totalSavings = 0;
-    double totalCapEx = 0;
-    double weightedPaybackSum = 0;
-
-    for (var init in _initiatives) {
-      if (init.isSelected) {
-        totalSavings += init.savingsTons;
-        totalCapEx += init.capEx;
-        weightedPaybackSum += init.capEx * init.paybackYears;
-      }
-    }
-
-    final avgPayback = totalCapEx > 0 ? (weightedPaybackSum / totalCapEx) : 0.0;
-    final baseline = widget.currentBaselineTons > 0 ? widget.currentBaselineTons : 82.5;
-    final reductionPct = (totalSavings / baseline) * 100;
-
-    return Scaffold(
-      backgroundColor: AppColors.lightBg,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header
-            Center(
-              child: Column(
-                children: [
-                  Text('DECARBONIZATION PATHWAY', style: AppTypography.sectionBadge),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Net-Zero Transition Hub',
-                    style: AppTypography.displayMedium.copyWith(fontSize: 22),
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _workspace,
+        _snapshotProvider,
+        VehicleProvider(),
+        EnergyProvider(),
+        GeneratorProvider(),
+        LpgProvider(),
+        PaperProvider(),
+        SolarProvider(),
+        TreeProvider(),
+        WasteProvider(),
+        CalculatorEngine(),
+      ]),
+      builder: (context, _) {
+        final resolved = _resolveBaseline();
+        final initiatives = resolved.snapshot != null
+            ? InitiativeModel.fromSnapshot(
+                resolved.snapshot!,
+                selectedOverrides: _selectedOverrides,
+              )
+            : InitiativeModel.defaultInitiatives
+                .map(
+                  (d) => InitiativeModel(
+                    id: d.id,
+                    title: d.title,
+                    description: d.description,
+                    scopeLabel: d.scopeLabel,
+                    scopeColor: d.scopeColor,
+                    capEx: d.capEx,
+                    paybackYears: d.paybackYears,
+                    impactText: d.impactText,
+                    savingsTons: d.savingsTons,
+                    isSelected: _selectedOverrides[d.id] ?? d.isSelected,
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: 48,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.secondary],
-                      ),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Simulate your path to sustainability. Toggle specific green initiatives to see their direct CapEx cost, payback time, and aggregate impact on your 10-year carbon emissions forecast.',
-                    style: AppTypography.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
+                )
+                .toList();
 
-            // Live KPI Cards
-            ForecastKpiRow(
-              reductionTons: totalSavings,
-              reductionPct: reductionPct.clamp(0.0, 100.0),
-              totalCapEx: totalCapEx,
-              avgPayback: avgPayback,
-            ),
-            const SizedBox(height: 20),
+        double totalSavings = 0;
+        double totalCapEx = 0;
+        double weightedPaybackSum = 0;
 
-            // 10-Year Trajectory Chart
-            TrajectoryChartWidget(
-              baselineTons: baseline,
-              totalSavingsTons: totalSavings,
-            ),
-            const SizedBox(height: 24),
+        for (final init in initiatives) {
+          if (init.isSelected) {
+            totalSavings += init.savingsTons;
+            totalCapEx += init.capEx;
+            weightedPaybackSum += init.capEx * init.paybackYears;
+          }
+        }
 
-            // Section Subtitle & Quick Actions
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        final avgPayback =
+            totalCapEx > 0 ? (weightedPaybackSum / totalCapEx) : 0.0;
+        final baseline = resolved.baselineTons;
+        final reductionPct =
+            baseline > 0 ? (totalSavings / baseline) * 100 : 0.0;
+
+        return Scaffold(
+          backgroundColor: AppColors.lightBg,
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Select Mitigation Initiatives',
-                  style: AppTypography.titleMedium.copyWith(fontSize: 16),
+                Center(
+                  child: Column(
+                    children: [
+                      Text(
+                        'DECARBONIZATION PATHWAY',
+                        style: AppTypography.sectionBadge,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Net-Zero Transition Hub',
+                        style: AppTypography.displayMedium.copyWith(fontSize: 22),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: resolved.isGuest
+                              ? const Color(0xFFFFFBEB)
+                              : const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: resolved.isGuest
+                                ? const Color(0xFFFDE68A)
+                                : const Color(0xFFA7F3D0),
+                          ),
+                        ),
+                        child: Text(
+                          '${resolved.contextLabel}  •  Net Baseline: ${baseline.toStringAsFixed(2)} tCO₂e',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: resolved.isGuest
+                                ? const Color(0xFF92400E)
+                                : const Color(0xFF065F46),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        resolved.snapshot != null
+                            ? 'What-if scenario planner: CO₂e reductions below are calculated directly from your current Scope 1, 2 & 3 category totals. CapEx budgets are reference estimates (local toggles only).'
+                            : 'Toggle campus mitigation initiatives to model investment estimates and your 10-year emissions trajectory.',
+                        style: AppTypography.bodyMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 20),
+
+                ForecastKpiRow(
+                  reductionTons: totalSavings,
+                  reductionPct: reductionPct.clamp(0.0, 100.0),
+                  totalCapEx: totalCapEx,
+                  avgPayback: avgPayback,
+                ),
+                const SizedBox(height: 20),
+
+                TrajectoryChartWidget(
+                  baselineTons: baseline,
+                  totalSavingsTons: totalSavings,
+                ),
+                const SizedBox(height: 24),
+
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    TextButton(
-                      onPressed: () => _selectAll(true),
-                      child: const Text('All'),
+                    Text(
+                      'Select Mitigation Initiatives',
+                      style: AppTypography.titleMedium.copyWith(fontSize: 16),
                     ),
-                    TextButton(
-                      onPressed: () => _selectAll(false),
-                      child: const Text('Clear'),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () => _selectAll(initiatives, true),
+                          child: const Text('All'),
+                        ),
+                        TextButton(
+                          onPressed: () => _selectAll(initiatives, false),
+                          child: const Text('Clear'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: initiatives.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final item = initiatives[index];
+                    return InitiativeCard(
+                      initiative: item,
+                      onToggle: (val) => _toggleInitiative(item.id, val),
+                    );
+                  },
+                ),
+                const SizedBox(height: 40),
               ],
             ),
-            const SizedBox(height: 8),
-
-            // List of Initiative Cards
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _initiatives.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return InitiativeCard(
-                  initiative: _initiatives[index],
-                  onToggle: (val) => _toggleInitiative(index, val),
-                );
-              },
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

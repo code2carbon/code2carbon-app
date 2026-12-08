@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_typography.dart';
 import '../widgets/hero_banner_widget.dart';
 import '../widgets/standards_grid_widget.dart';
 import '../widgets/about_pillars_widget.dart';

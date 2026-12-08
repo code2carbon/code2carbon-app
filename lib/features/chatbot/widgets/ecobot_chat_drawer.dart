@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../attachments/providers/attachment_provider.dart';
+import '../../calculator/providers/calculation_snapshot_provider.dart';
+import '../../institutions/providers/workspace_provider.dart';
+import '../../reports/providers/report_provider.dart';
 
 class ChatMessage {
   final String text;
@@ -33,7 +37,29 @@ class _EcoBotChatDrawerState extends State<EcoBotChatDrawer> {
 
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  bool _isTyping = false;
+
+  String _buildLiveFootprintSummary() {
+    final workspace = WorkspaceProvider();
+    if (!workspace.hasActiveWorkspace || workspace.activeInstitution == null) {
+      return 'You are currently viewing Guest Preview mode. Sign in and select an institution workspace to inspect your saved Supabase emissions, attachments, and PDF report versions.';
+    }
+
+    final inst = workspace.activeInstitution!;
+    final period = workspace.activePeriod;
+    final snapProvider = CalculationSnapshotProvider();
+    final snap = snapProvider.savedSnapshot ?? snapProvider.computeLiveSnapshot(workspace);
+    final reports = ReportProvider().reports;
+    final attachments = AttachmentProvider().items;
+
+    return '${inst.name} (${period?.name ?? 'Active Period'}):\n\n'
+        '• Scope 1 (Direct): ${snap.scope1Tons.toStringAsFixed(2)} tCO₂e\n'
+        '• Scope 2 (Electricity): ${snap.scope2Tons.toStringAsFixed(2)} tCO₂e\n'
+        '• Scope 3 (Indirect): ${snap.scope3Tons.toStringAsFixed(2)} tCO₂e\n'
+        '• Gross Emissions: ${snap.grossTons.toStringAsFixed(2)} tCO₂e\n'
+        '• Clean Offsets & Sinks: -${snap.offsetsTons.toStringAsFixed(2)} tCO₂e\n'
+        '• Net Footprint: ${snap.netTons.toStringAsFixed(2)} tCO₂e\n'
+        '• Evidence Files: ${attachments.length} • Archived Reports: ${reports.length}';
+  }
 
   final List<({String label, String q, String a, List<String> keywords})> _qa = [
     (
@@ -91,19 +117,10 @@ class _EcoBotChatDrawerState extends State<EcoBotChatDrawer> {
     ),
   ];
 
-  void _askQuestion(String question, String answer) async {
+  void _askQuestion(String question, String answer) {
     setState(() {
       _messages.add(ChatMessage(text: question, isUser: true));
-      _isTyping = true;
-    });
-    _scrollToBottom();
-
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    if (!mounted) return;
-    setState(() {
       _messages.add(ChatMessage(text: answer, isUser: false));
-      _isTyping = false;
     });
     _scrollToBottom();
   }
@@ -114,9 +131,17 @@ class _EcoBotChatDrawerState extends State<EcoBotChatDrawer> {
     _textController.clear();
 
     final lower = query.toLowerCase();
-    String bestAnswer =
-        'Thank you for your question! In institutional carbon accounting, emissions are categorized into Scope 1 (Direct), Scope 2 (Purchased Energy), and Scope 3 (Value Chain). You can use our Carbon Calculator suite to compute exact figures for vehicles, electricity, generators, paper, and ecological sinks.';
+    if (lower.contains('my ') ||
+        lower.contains('summary') ||
+        lower.contains('campus') ||
+        lower.contains('footprint') ||
+        lower.contains('report') ||
+        lower.contains('status')) {
+      _askQuestion(query, _buildLiveFootprintSummary());
+      return;
+    }
 
+    String bestAnswer = _buildLiveFootprintSummary();
     for (var item in _qa) {
       if (item.keywords.any((k) => lower.contains(k))) {
         bestAnswer = item.a;
@@ -232,25 +257,47 @@ class _EcoBotChatDrawerState extends State<EcoBotChatDrawer> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
-                children: _qa.map((item) {
-                  return Padding(
+                children: [
+                  Padding(
                     padding: const EdgeInsets.only(right: 8.0),
                     child: ActionChip(
-                      label: Text(item.label),
+                      label: const Text('📊 My Campus Summary'),
                       labelStyle: const TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.dark,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryDark,
                       ),
-                      backgroundColor: Colors.white,
+                      backgroundColor: const Color(0xFFECFDF5),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: AppColors.borderSubtle),
+                        side: const BorderSide(color: Color(0xFFA7F3D0)),
                       ),
-                      onPressed: () => _askQuestion(item.q, item.a),
+                      onPressed: () => _askQuestion(
+                        'Show my active campus carbon summary',
+                        _buildLiveFootprintSummary(),
+                      ),
                     ),
-                  );
-                }).toList(),
+                  ),
+                  ..._qa.map((item) {
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: ActionChip(
+                        label: Text(item.label),
+                        labelStyle: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.dark,
+                        ),
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: const BorderSide(color: AppColors.borderSubtle),
+                        ),
+                        onPressed: () => _askQuestion(item.q, item.a),
+                      ),
+                    );
+                  }),
+                ],
               ),
             ),
           ),
@@ -267,33 +314,6 @@ class _EcoBotChatDrawerState extends State<EcoBotChatDrawer> {
               },
             ),
           ),
-
-          // Typing Indicator
-          if (_isTyping)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: Row(
-                children: [
-                  const SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.primary),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'EcoBot is thinking...',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textMuted,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ],
-              ),
-            ),
 
           // Input field
           SafeArea(

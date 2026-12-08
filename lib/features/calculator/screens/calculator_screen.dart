@@ -4,7 +4,17 @@ import 'package:share_plus/share_plus.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
+import '../providers/calculation_snapshot_provider.dart';
+import '../providers/energy_provider.dart';
+import '../providers/generator_provider.dart';
+import '../providers/lpg_provider.dart';
+import '../providers/paper_provider.dart';
+import '../providers/solar_provider.dart';
+import '../providers/tree_provider.dart';
+import '../providers/vehicle_provider.dart';
+import '../providers/waste_provider.dart';
 import '../services/calculator_engine.dart';
+import '../services/workspace_csv_exporter.dart';
 import '../widgets/docked_summary_bar.dart';
 import '../widgets/energy_ledger_widget.dart';
 import '../widgets/final_summary_tab.dart';
@@ -60,11 +70,37 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   void _exportCsv() {
-    final csvData = CalculatorEngine().generateCsvReport();
-    Share.share(
-      csvData,
-      subject: 'CarbonTrack Institutional Assessment Ledger.csv',
-    );
+    final workspace = WorkspaceProvider();
+    final String csvData;
+    final String subject;
+
+    if (workspace.hasActiveWorkspace &&
+        workspace.activeInstitution != null &&
+        workspace.activePeriod != null) {
+      final snapProvider = CalculationSnapshotProvider();
+      final snap = snapProvider.savedSnapshot ??
+          snapProvider.computeLiveSnapshot(workspace);
+      csvData = WorkspaceCsvExporter.generateCsv(
+        institution: workspace.activeInstitution!,
+        period: workspace.activePeriod!,
+        snapshot: snap,
+        vehicles: VehicleProvider().items,
+        energy: EnergyProvider().items,
+        generators: GeneratorProvider().items,
+        lpg: LpgProvider().items,
+        paper: PaperProvider().items,
+        solar: SolarProvider().items,
+        trees: TreeProvider().items,
+        waste: WasteProvider().items,
+      );
+      subject =
+          '${workspace.activeInstitution!.name} - ${workspace.activePeriod!.name} Carbon Ledger.csv';
+    } else {
+      csvData = CalculatorEngine().generateCsvReport();
+      subject = 'CarbonTrack Institutional Assessment Ledger.csv';
+    }
+
+    Share.share(csvData, subject: subject);
   }
 
   String? _moduleForTab(int index) {

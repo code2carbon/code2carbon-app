@@ -6,6 +6,7 @@ import '../../members/models/member_models.dart';
 import '../../members/repositories/member_repository.dart';
 import '../../members/services/member_service.dart';
 import '../models/institution_model.dart';
+import '../repositories/institution_repository.dart';
 import '../services/institution_service.dart';
 
 /// Active institution and reporting period workspace state (`ChangeNotifier`).
@@ -228,6 +229,63 @@ class WorkspaceProvider extends ChangeNotifier {
       await _savePreferredPeriodId(instId, periodId);
     }
     notifyListeners();
+  }
+
+  /// Updates the active institution metadata in `public.institutions` (Owners/Admins only).
+  Future<({bool success, String? message})> updateActiveInstitution(
+    Institution updated,
+  ) async {
+    final membership = _activeMembership;
+    if (membership == null) {
+      return (success: false, message: 'No active institution workspace.');
+    }
+    if (!membership.isAdminOrOwner) {
+      return (
+        success: false,
+        message: 'Only Institution Owners and Admins can edit institution details.',
+      );
+    }
+
+    final nameErr =
+        InstitutionService.validateRequiredName(updated.name, label: 'Institution name');
+    if (nameErr != null) {
+      return (success: false, message: nameErr);
+    }
+    final emailErr =
+        InstitutionService.validateOptionalEmail(updated.contactEmail);
+    if (emailErr != null) {
+      return (success: false, message: emailErr);
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final saved = await InstitutionRepository().updateInstitution(updated);
+      final updatedMembership = InstitutionMembership(
+        id: membership.id,
+        institutionId: membership.institutionId,
+        userId: membership.userId,
+        role: membership.role,
+        status: membership.status,
+        joinedAt: membership.joinedAt,
+        institution: saved,
+      );
+      _activeMembership = updatedMembership;
+      _memberships = _memberships
+          .map((m) => m.id == updatedMembership.id ? updatedMembership : m)
+          .toList();
+      _isLoading = false;
+      notifyListeners();
+      return (success: true, message: 'Institution profile updated.');
+    } catch (e) {
+      final msg = InstitutionService.mapErrorMessage(e);
+      _errorMessage = msg;
+      _isLoading = false;
+      notifyListeners();
+      return (success: false, message: msg);
+    }
   }
 
   Future<({bool success, String? message})> createReportingPeriod({

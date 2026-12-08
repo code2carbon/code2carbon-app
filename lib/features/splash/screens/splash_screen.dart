@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../app/main_navigation_shell.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
 
 /// Upgraded, executive-grade Splash Screen for Code2Carbon.

@@ -1,5 +1,6 @@
-import '../../../app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../calculator/models/calculation_snapshot_model.dart';
 
 /// Net-Zero Mitigation Initiative Model
 class InitiativeModel {
@@ -94,4 +95,53 @@ class InitiativeModel {
           isSelected: true,
         ),
       ];
+
+  /// Computes mitigation initiative estimates dynamically from a real
+  /// workspace `CalculationSnapshot` while preserving toggle state.
+  static List<InitiativeModel> fromSnapshot(
+    CalculationSnapshot snapshot, {
+    Map<String, bool>? selectedOverrides,
+  }) {
+    final defaults = defaultInitiatives;
+    final solarTons = snapshot.energyTons * 0.30;
+    final evTons = snapshot.vehicleTons * 0.80;
+    final ledTons = snapshot.energyTons * 0.15;
+    final wasteTons = (snapshot.paperTons * 0.10) + (snapshot.lpgTons * 0.05);
+    final paperTons = snapshot.paperTons * 0.90;
+
+    return defaults.map((d) {
+      double dynamicSavings;
+      switch (d.id) {
+        case 'solar':
+          dynamicSavings = solarTons;
+          break;
+        case 'ev':
+          dynamicSavings = evTons;
+          break;
+        case 'led':
+          dynamicSavings = ledTons;
+          break;
+        case 'waste':
+          dynamicSavings = wasteTons;
+          break;
+        case 'paper':
+          dynamicSavings = paperTons;
+          break;
+        default:
+          dynamicSavings = d.savingsTons;
+      }
+      return InitiativeModel(
+        id: d.id,
+        title: d.title,
+        description: d.description,
+        scopeLabel: d.scopeLabel,
+        scopeColor: d.scopeColor,
+        capEx: d.capEx,
+        paybackYears: d.paybackYears,
+        impactText: d.impactText,
+        savingsTons: dynamicSavings,
+        isSelected: selectedOverrides?[d.id] ?? d.isSelected,
+      );
+    }).toList();
+  }
 }

@@ -63,17 +63,17 @@
 
 ## 8. Dashboard & Net-Zero Planner
 - [x] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`VERIFIED` live)
-- [ ] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`NOT STARTED` — Phase 11)
+- [x] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`IMPLEMENTED` — Phase 11)
 - [x] Implement loading, empty, and error states (`VERIFIED` live)
 
 ## 9. Storage, Attachments & PDF Reports
 - [x] Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) + policies (`VERIFIED` live)
 - [x] Upload/signed-URL preview/delete for institution assets & activity bills (`VERIFIED` live)
-- [x] Generate PDFs from verified DB snapshots + upload to `reports` + `institution_reports` history (`IMPLEMENTED` — live archive test pending)
+- [x] Generate PDFs from verified DB snapshots + upload to `reports` + `institution_reports` history (`VERIFIED` live)
 
 ## 10. Cleanup & Final Verification
-- [ ] Remove simulated cloud sync, fake ESG audit delay, and hardcoded sample defaults (`NOT STARTED`)
-- [ ] Clean up 10 pre-existing `flutter analyze` issues (`NOT STARTED`)
-- [ ] Remove leftover external-folder comments (`carbontrack/...`) (`NOT STARTED`)
+- [x] Remove simulated cloud sync, fake ESG audit delay, and hardcoded sample defaults (`IMPLEMENTED` — Phase 11)
+- [x] Clean up all pre-existing `flutter analyze` issues (`VERIFIED` — 0 issues)
+- [ ] Remove leftover external-folder comments (`carbontrack/...`) (`IN PROGRESS` / Phase 12 sweep)
 - [ ] Execute full Phase 12 verification suite (`NOT STARTED`)
 

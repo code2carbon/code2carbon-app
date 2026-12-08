@@ -88,7 +88,7 @@ lib/
         emission_calculation_service.dart # Phase 7 pure deterministic GHG calculator (calc-v1.0.0)
       widgets/                       # All 8 category ledgers + DockedSummaryBar + FinalSummaryTab wired to Supabase when signed in
     chatbot/
-      widgets/ecobot_chat_drawer.dart # Local 6-item Q&A keyword matcher (no persistence)
+      widgets/ecobot_chat_drawer.dart # Live workspace Q&A assistant + carbon knowledge base (no fake delay)
     dashboard/
       models/dashboard_data_model.dart
       providers/dashboard_provider.dart # Combines live activity totals & period snapshots
@@ -119,8 +119,8 @@ lib/
         member_permissions_sheet.dart
     planner/
       models/initiative_model.dart
-      screens/net_zero_planner_screen.dart # Uses hardcoded 82.5 tCO2e baseline
-      widgets/                       # Forecast KPIs, initiative cards, trajectory chart
+      screens/net_zero_planner_screen.dart # Live `CalculationSnapshot` baseline planner (guest fallback to `CalculatorEngine`)
+      widgets/                       # Forecast KPIs, initiative cards, trajectory chart (zero-baseline aware)
     reports/
       models/institution_report_model.dart   # Versioned report archive model (`institution_reports`)
       providers/report_provider.dart         # Snapshot-backed PDF generation, archiving, finalize, delete

@@ -19,7 +19,7 @@ class TrajectoryChartWidget extends StatelessWidget {
     final List<FlSpot> bauSpots = [];
     final List<FlSpot> decarbSpots = [];
 
-    double currentBau = baselineTons > 0 ? baselineTons : 82.5;
+    double currentBau = baselineTons > 0 ? baselineTons : 0.0;
     bauSpots.add(FlSpot(0, currentBau));
     decarbSpots.add(FlSpot(0, currentBau));
 
@@ -66,7 +66,7 @@ class TrajectoryChartWidget extends StatelessWidget {
                   children: [
                     Text('10-Year Decarbonization Trajectory',
                         style: AppTypography.titleMedium.copyWith(fontSize: 15)),
-                    Text('Simulated pathway vs. Business-As-Usual (BAU) (+1.5%/yr)',
+                    Text('Projected pathway vs. Business-As-Usual (BAU) (+1.5%/yr)',
                         style: AppTypography.bodySmall),
                   ],
                 ),
@@ -75,6 +75,37 @@ class TrajectoryChartWidget extends StatelessWidget {
           ),
           const SizedBox(height: 22),
 
+          if (baselineTons <= 0)
+            Container(
+              height: 180,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.lightBg,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    baselineTons < 0
+                        ? Icons.eco_rounded
+                        : Icons.insights_outlined,
+                    color: AppColors.primary,
+                    size: 32,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    baselineTons < 0
+                        ? 'Your campus is already Net Carbon Negative (${baselineTons.toStringAsFixed(2)} tCO₂e).'
+                        : 'Log emission activities in the Calculator to model your real 10-year BAU vs. Net-Zero trajectory.',
+                    style: AppTypography.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            )
+          else
           // Chart Display
           SizedBox(
             height: 200,
