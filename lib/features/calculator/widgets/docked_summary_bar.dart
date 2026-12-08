@@ -1,6 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../institutions/providers/workspace_provider.dart';
+import '../providers/calculation_snapshot_provider.dart';
+import '../providers/energy_provider.dart';
+import '../providers/generator_provider.dart';
+import '../providers/lpg_provider.dart';
+import '../providers/paper_provider.dart';
+import '../providers/solar_provider.dart';
+import '../providers/tree_provider.dart';
+import '../providers/vehicle_provider.dart';
+import '../providers/waste_provider.dart';
 import '../services/calculator_engine.dart';
 
 class DockedSummaryBar extends StatelessWidget {
@@ -16,20 +26,50 @@ class DockedSummaryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final engine = CalculatorEngine();
+    final workspace = WorkspaceProvider();
+    final snapshotProvider = CalculationSnapshotProvider();
 
     return ListenableBuilder(
-      listenable: engine,
+      listenable: Listenable.merge([
+        workspace,
+        snapshotProvider,
+        VehicleProvider(),
+        EnergyProvider(),
+        GeneratorProvider(),
+        LpgProvider(),
+        PaperProvider(),
+        SolarProvider(),
+        TreeProvider(),
+        WasteProvider(),
+        engine,
+      ]),
       builder: (context, _) {
-        final gross = engine.grossTons;
-        final offsets = engine.totalCleanOffsetsTons;
-        final net = engine.netTons;
+        final double gross;
+        final double offsets;
+        final double net;
+
+        if (workspace.hasActiveWorkspace) {
+          final live = snapshotProvider.computeLiveSnapshot(workspace);
+          gross = live.grossTons;
+          offsets = live.offsetsTons;
+          net = live.netTons;
+        } else {
+          gross = engine.grossTons;
+          offsets = engine.totalCleanOffsetsTons;
+          net = engine.netTons;
+        }
+
+        final isNegative = net < 0;
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: Colors.white,
             border: Border(
-              top: BorderSide(color: AppColors.borderSubtle.withValues(alpha: 0.8), width: 1),
+              top: BorderSide(
+                color: AppColors.borderSubtle.withValues(alpha: 0.8),
+                width: 1,
+              ),
             ),
             boxShadow: [
               BoxShadow(
@@ -43,7 +83,6 @@ class DockedSummaryBar extends StatelessWidget {
             top: false,
             child: Row(
               children: [
-                // Left: emissions summary
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -52,13 +91,13 @@ class DockedSummaryBar extends StatelessWidget {
                       Row(
                         children: [
                           _MiniTag(
-                            label: 'Gross ${gross.toStringAsFixed(1)}t',
+                            label: 'Gross ${gross.toStringAsFixed(2)}t',
                             bgColor: const Color(0xFFF1F5F9),
                             textColor: const Color(0xFF475569),
                           ),
                           const SizedBox(width: 6),
                           _MiniTag(
-                            label: '-${offsets.toStringAsFixed(1)}t offset',
+                            label: '-${offsets.toStringAsFixed(2)}t offset',
                             bgColor: const Color(0xFFF0FDF4),
                             textColor: const Color(0xFF16A34A),
                           ),
@@ -81,11 +120,15 @@ class DockedSummaryBar extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${net.toStringAsFixed(2)} tCO₂e/yr',
+                              workspace.hasActiveWorkspace
+                                  ? '${net.toStringAsFixed(2)} tCO₂e'
+                                  : '${net.toStringAsFixed(2)} tCO₂e/yr',
                               style: GoogleFonts.inter(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF0F172A),
+                                color: isNegative
+                                    ? const Color(0xFF059669)
+                                    : const Color(0xFF0F172A),
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -95,15 +138,16 @@ class DockedSummaryBar extends StatelessWidget {
                     ],
                   ),
                 ),
-
                 const SizedBox(width: 8),
-
-                // Right: actions
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.ios_share_outlined, size: 18, color: Color(0xFF475569)),
+                      icon: const Icon(
+                        Icons.ios_share_outlined,
+                        size: 18,
+                        color: Color(0xFF475569),
+                      ),
                       tooltip: 'Export CSV',
                       onPressed: onExportCsv,
                       padding: const EdgeInsets.all(6),
@@ -116,13 +160,21 @@ class DockedSummaryBar extends StatelessWidget {
                         backgroundColor: const Color(0xFF0F172A),
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 8.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       icon: const Icon(Icons.analytics_outlined, size: 15),
                       label: Text(
                         'View Summary',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12),
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -141,7 +193,11 @@ class _MiniTag extends StatelessWidget {
   final Color bgColor;
   final Color textColor;
 
-  const _MiniTag({required this.label, required this.bgColor, required this.textColor});
+  const _MiniTag({
+    required this.label,
+    required this.bgColor,
+    required this.textColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +209,11 @@ class _MiniTag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: textColor),
+        style: GoogleFonts.inter(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
       ),
     );
   }

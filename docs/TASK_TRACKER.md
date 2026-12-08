@@ -50,16 +50,16 @@
 - [x] Paper (`paper_activities`) — prevent student/dept double-counting (`VERIFIED` live)
 - [x] Solar (`solar_activities`) (`VERIFIED` live)
 - [x] Trees (`tree_activities`) (`VERIFIED` live)
-- [x] Waste (`waste_activities`) (`IMPLEMENTED` — live CRUD & RLS test pending)
+- [x] Waste (`waste_activities`) (`VERIFIED` live)
 
 ## 7. Emission Calculation Engine
-- [ ] Formalize calculation specification per category (`NOT STARTED`)
-- [ ] Fix LPG double-factor bug (`NOT STARTED`)
-- [ ] Fix Energy vs. Generator scope & factor separation (`NOT STARTED`)
-- [ ] Verify Vehicle formula (`0.0485`) and operating days (`NOT STARTED`)
-- [ ] Remove silent zero-clamping on mathematical `netTons` (`NOT STARTED`)
-- [ ] Fix or retire unused `CalculationSummary` (`NOT STARTED`)
-- [ ] Persist `calculation_snapshots` with factor & calculation versions (`NOT STARTED`)
+- [x] Formalize calculation specification per category (`DEC-011`) (`IMPLEMENTED`)
+- [x] Fix LPG double-factor bug (`IMPLEMENTED` in `LpgActivity` & PostgreSQL RPC)
+- [x] Fix Energy vs. Generator scope & factor separation (`IMPLEMENTED`)
+- [x] Verify Vehicle formula (`0.0485`) and operating days (`IMPLEMENTED`)
+- [x] Remove silent zero-clamping on mathematical `netTons` (`IMPLEMENTED` in `CalculationSnapshot` & RPC)
+- [x] Keep guest `CalculationSummary` compatible while superseding live totals via `CalculationSnapshot` (`IMPLEMENTED`)
+- [x] Persist `calculation_snapshots` with factor & calculation versions (`IMPLEMENTED` — live RPC test pending)
 
 ## 8. Dashboard & Net-Zero Planner
 - [ ] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`NOT STARTED`)

@@ -1,7 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../institutions/providers/workspace_provider.dart';
+import '../models/calculation_snapshot_model.dart';
+import '../providers/calculation_snapshot_provider.dart';
+import '../providers/energy_provider.dart';
+import '../providers/generator_provider.dart';
+import '../providers/lpg_provider.dart';
+import '../providers/paper_provider.dart';
+import '../providers/solar_provider.dart';
+import '../providers/tree_provider.dart';
+import '../providers/vehicle_provider.dart';
+import '../providers/waste_provider.dart';
 import '../services/calculator_engine.dart';
 
 class FinalSummaryTab extends StatefulWidget {
@@ -18,31 +30,16 @@ class FinalSummaryTab extends StatefulWidget {
 
 class _FinalSummaryTabState extends State<FinalSummaryTab> {
   final _engine = CalculatorEngine();
-  bool _isSyncing = false;
-  String? _aiInsightMessage;
+  final _workspace = WorkspaceProvider();
+  final _snapshotProvider = CalculationSnapshotProvider();
 
-  void _syncToCloudAndGenerateAiInsights() async {
-    setState(() {
-      _isSyncing = true;
-      _aiInsightMessage = null;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 1200));
-
+  Future<void> _recomputeAndSaveSnapshot() async {
+    final res = await _snapshotProvider.recomputeAndSaveSnapshot(_workspace);
     if (!mounted) return;
-    setState(() {
-      _isSyncing = false;
-      _aiInsightMessage =
-          'AI Strategic Assessment: Purchased electricity constitutes '
-          '${((_engine.totalEnergyTonsAnnual / (_engine.grossTons > 0 ? _engine.grossTons : 1.0)) * 100).toStringAsFixed(0)}% '
-          'of gross emissions. Increasing on-site solar PV capacity by 45 kW and transitioning campus shuttles to EV '
-          'will achieve a net reduction of 32.4% within 18 months.';
-    });
-
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Synced to Supabase emissions ledger with AI Insights!'),
-        backgroundColor: AppColors.primary,
+      SnackBar(
+        content: Text(res.message ?? 'Snapshot updated.'),
+        backgroundColor: res.success ? AppColors.primary : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -51,16 +48,42 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _engine,
+      listenable: Listenable.merge([
+        _workspace,
+        _snapshotProvider,
+        VehicleProvider(),
+        EnergyProvider(),
+        GeneratorProvider(),
+        LpgProvider(),
+        PaperProvider(),
+        SolarProvider(),
+        TreeProvider(),
+        WasteProvider(),
+        _engine,
+      ]),
       builder: (context, _) {
-        final gross = _engine.grossTons;
-        final offsets = _engine.totalCleanOffsetsTons;
-        final net = _engine.netTons;
-        final s1 = _engine.totalScope1Tons;
-        final s2 = _engine.totalScope2Tons;
-        final s3 = _engine.totalScope3Tons;
-        final perCapita = _engine.perCapitaTons;
-        final perSqm = _engine.perSqmKg;
+        final hasWorkspace = _workspace.hasActiveWorkspace;
+        final CalculationSnapshot? live =
+            hasWorkspace ? _snapshotProvider.computeLiveSnapshot(_workspace) : null;
+        final saved = hasWorkspace ? _snapshotProvider.savedSnapshot : null;
+
+        final institutionLabel = hasWorkspace
+            ? '${_workspace.activeInstitution?.name ?? 'Institution'} · ${_workspace.activePeriod?.name ?? 'Period'}'
+            : _engine.profile.name;
+
+        final double gross = live?.grossTons ?? _engine.grossTons;
+        final double offsets = live?.offsetsTons ?? _engine.totalCleanOffsetsTons;
+        final double net = live?.netTons ?? _engine.netTons;
+        final double s1 = live?.scope1Tons ?? _engine.totalScope1Tons;
+        final double s2 = live?.scope2Tons ?? _engine.totalScope2Tons;
+        final double s3 = live?.scope3Tons ?? _engine.totalScope3Tons;
+        final double perCapita = live?.perCapitaTons ?? _engine.perCapitaTons;
+        final double perSqm = live?.perSqmKg ?? _engine.perSqmKg;
+        final bool isCarbonNegative = net < 0;
+        final bool hasUnsavedDelta = hasWorkspace &&
+            live != null &&
+            saved != null &&
+            (saved.netTons - live.netTons).abs() > 0.001;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,7 +121,9 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                           const Icon(Icons.eco_rounded, color: Colors.white, size: 18),
                           const SizedBox(width: 7),
                           Text(
-                            'NET CARBON FOOTPRINT',
+                            isCarbonNegative
+                                ? 'NET CARBON SINK (NEGATIVE)'
+                                : 'NET CARBON FOOTPRINT',
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -108,27 +133,31 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _engine.profile.name,
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 3.5,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            institutionLabel,
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
-
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
@@ -145,7 +174,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'tCO₂e / yr',
+                        hasWorkspace ? 'tCO₂e' : 'tCO₂e / yr',
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -156,7 +185,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${(net * 1000.0).toStringAsFixed(0)} kg CO₂e / year equivalent',
+                    '${(net * 1000.0).toStringAsFixed(0)} kg CO₂e mathematical net balance',
                     style: GoogleFonts.inter(
                       fontSize: 11.5,
                       color: Colors.white.withValues(alpha: 0.75),
@@ -165,22 +194,21 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                   const SizedBox(height: 14),
                   Divider(color: Colors.white.withValues(alpha: 0.2), height: 1),
                   const SizedBox(height: 12),
-
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _StatColumn(
                         label: 'Gross Emissions',
-                        value: '${gross.toStringAsFixed(1)} t',
+                        value: '${gross.toStringAsFixed(2)} t',
                       ),
                       _StatColumn(
                         label: 'Clean Offsets',
-                        value: '-${offsets.toStringAsFixed(1)} t',
+                        value: '-${offsets.toStringAsFixed(2)} t',
                         color: const Color(0xFF6EE7B7),
                       ),
                       _StatColumn(
                         label: 'Per Capita',
-                        value: '${perCapita.toStringAsFixed(2)} t/capita',
+                        value: '${perCapita.toStringAsFixed(2)} t/cap',
                       ),
                     ],
                   ),
@@ -202,18 +230,21 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                 children: [
                   Text(
                     'Inventory Scope Breakdown',
-                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.dark),
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.dark,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Audited according to GHG Protocol Standard',
+                    'Audited GHG Protocol Scope Separation (v1.0.0)',
                     style: AppTypography.bodySmall,
                   ),
                   const SizedBox(height: 14),
-
                   _ScopeBreakdownRow(
                     title: 'Scope 1: Direct Combustion',
-                    subtitle: 'Generators, LPG Kitchens, Fleet',
+                    subtitle: 'Diesel Generators, LPG Kitchens, Fleet Fuel, Natural Gas',
                     tons: s1,
                     color: const Color(0xFFEA580C),
                     totalGross: gross,
@@ -221,7 +252,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                   const Divider(height: 20, color: AppColors.borderDivider),
                   _ScopeBreakdownRow(
                     title: 'Scope 2: Purchased Electricity',
-                    subtitle: 'Grid utilities (CEA Factor: 0.792)',
+                    subtitle: 'Grid utilities & campus EVs (CEA Factor: 0.792)',
                     tons: s2,
                     color: const Color(0xFF2563EB),
                     totalGross: gross,
@@ -229,7 +260,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                   const Divider(height: 20, color: AppColors.borderDivider),
                   _ScopeBreakdownRow(
                     title: 'Scope 3: Indirect Value Chain',
-                    subtitle: 'Staff/Student Commuter, Paper',
+                    subtitle: 'Staff/Student Commuter, Department & Baseline Paper',
                     tons: s3,
                     color: const Color(0xFF7C3AED),
                     totalGross: gross,
@@ -238,6 +269,44 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
               ),
             ),
             const SizedBox(height: 14),
+
+            if (live != null) ...[
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Category Totals (Active Period)',
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.dark,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _CategoryLine('Fleet & Vehicles', live.vehicleTons),
+                    _CategoryLine('Electricity & Energy', live.energyTons),
+                    _CategoryLine('Backup Generators', live.generatorTons),
+                    _CategoryLine('LPG Dining & Mess', live.lpgTons),
+                    _CategoryLine(
+                      'Paper (Dept ${live.paperDeptTons.toStringAsFixed(2)}t + Students ${live.paperStudentBaselineTons.toStringAsFixed(2)}t)',
+                      live.paperTons,
+                    ),
+                    const Divider(height: 16, color: AppColors.borderDivider),
+                    _CategoryLine('Solar PV Offsets', -live.solarOffsetTons, isOffset: true),
+                    _CategoryLine('Native Tree Sinks', -live.treeSinkTons, isOffset: true),
+                    _CategoryLine('Waste Recycling', -live.wasteOffsetTons, isOffset: true),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // Benchmarking Indicators
             Container(
@@ -252,7 +321,11 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                 children: [
                   Text(
                     'Benchmarking Indicators',
-                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.dark),
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.dark,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -283,7 +356,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
             ),
             const SizedBox(height: 14),
 
-            // AI Insights and Cloud Sync Section — Responsive & Clean
+            // Verified Calculation Snapshot Sync (replaces simulated AI stub)
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -302,8 +375,11 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                           color: const Color(0xFFEEF2FF),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.auto_awesome_rounded,
-                            color: Color(0xFF4F46E5), size: 18),
+                        child: const Icon(
+                          Icons.verified_outlined,
+                          color: Color(0xFF4F46E5),
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -311,7 +387,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'AI Insights & Verification',
+                              'Verified Calculation Snapshot',
                               style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -319,7 +395,9 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                               ),
                             ),
                             Text(
-                              'Supabase Edge Functions + Gemini',
+                              hasWorkspace
+                                  ? 'Server-side PostgreSQL aggregation (calc-v1.0.0)'
+                                  : 'Sign in to an institution to persist snapshots',
                               style: AppTypography.bodySmall,
                             ),
                           ],
@@ -327,68 +405,126 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-
-                  if (_aiInsightMessage != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                  if (hasWorkspace) ...[
+                    const SizedBox(height: 10),
+                    Material(
+                      color: Colors.transparent,
+                      child: SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(
+                          'Include Student Paper Baseline (0.75 kg/student/yr)',
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.dark,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Disable if student exam/courseware reams are already entered in Paper logs.',
+                          style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                        ),
+                        value: _snapshotProvider.includeStudentPaperBaseline,
+                        onChanged: _workspace.activeRole == 'viewer'
+                            ? null
+                            : (val) => _snapshotProvider
+                                .setIncludeStudentPaperBaseline(val),
                       ),
-                      child: Text(
-                        _aiInsightMessage!,
-                        style: GoogleFonts.inter(
-                          fontSize: 12.5,
-                          height: 1.45,
-                          color: const Color(0xFF334155),
+                    ),
+                    if (saved != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: hasUnsavedDelta
+                              ? const Color(0xFFFFFBEB)
+                              : const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: hasUnsavedDelta
+                                ? const Color(0xFFFDE68A)
+                                : const Color(0xFFBBF7D0),
+                          ),
+                        ),
+                        child: Text(
+                          hasUnsavedDelta
+                              ? 'Inventory changed since last snapshot (${saved.netTons.toStringAsFixed(3)} t saved vs ${net.toStringAsFixed(3)} t live). Tap Recompute & Save to update.'
+                              : 'Last persisted snapshot: ${saved.calculatedAt != null ? DateFormat('MMM d, yyyy · HH:mm').format(saved.calculatedAt!.toLocal()) : 'Saved'} · Net ${saved.netTons.toStringAsFixed(3)} tCO₂e (${saved.factorVersion})',
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: hasUnsavedDelta
+                                ? const Color(0xFF92400E)
+                                : const Color(0xFF166534),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (_snapshotProvider.errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _snapshotProvider.errorMessage!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.error,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 12),
-                  ],
-
-                  // Responsive Full-width Sync Button (No text clipping)
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _isSyncing ? null : _syncToCloudAndGenerateAiInsights,
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      icon: _isSyncing
-                          ? const SizedBox(
-                              width: 15,
-                              height: 15,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                          : const Icon(Icons.cloud_upload_outlined, size: 18),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _isSyncing
-                              ? 'Generating AI Insights...'
-                              : 'Sync to Cloud & Generate AI Plan',
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: (_snapshotProvider.isRecomputing ||
+                                _workspace.activePeriod == null ||
+                                _workspace.activeRole == 'viewer')
+                            ? null
+                            : _recomputeAndSaveSnapshot,
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 13,
+                          ),
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: _snapshotProvider.isRecomputing
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : const Icon(Icons.cloud_done_outlined, size: 18),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _snapshotProvider.isRecomputing
+                                ? 'Computing Snapshot...'
+                                : 'Recompute & Save Verified Snapshot',
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(height: 14),
 
-            // Accredited PDF Report Card — Clean White, No Eye-Strain, Responsive
+            // Accredited PDF Report Card
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -407,8 +543,11 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                           color: const Color(0xFFECFDF5),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.picture_as_pdf_rounded,
-                            color: Color(0xFF059669), size: 18),
+                        child: const Icon(
+                          Icons.picture_as_pdf_rounded,
+                          color: Color(0xFF059669),
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -442,25 +581,31 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                     ),
                   ),
                   const SizedBox(height: 14),
-
-                  // Responsive Full-width PDF Button (No text clipping)
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: widget.onOpenPdfReport,
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 13,
+                        ),
                         backgroundColor: const Color(0xFF0F172A),
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       icon: const Icon(Icons.download_rounded, size: 18),
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'Preview & Print Official PDF Report',
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13.5),
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                          ),
                         ),
                       ),
                     ),
@@ -472,6 +617,42 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
           ],
         );
       },
+    );
+  }
+}
+
+class _CategoryLine extends StatelessWidget {
+  final String label;
+  final double tons;
+  final bool isOffset;
+
+  const _CategoryLine(this.label, this.tons, {this.isOffset = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              color: const Color(0xFF334155),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Text(
+            '${tons.toStringAsFixed(3)} t',
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: isOffset ? const Color(0xFF059669) : AppColors.dark,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -558,7 +739,7 @@ class _ScopeBreakdownRow extends StatelessWidget {
               ],
             ),
             Text(
-              '${tons.toStringAsFixed(1)} t (${pct.toStringAsFixed(0)}%)',
+              '${tons.toStringAsFixed(2)} t (${pct.toStringAsFixed(0)}%)',
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w700,
                 fontSize: 12,

@@ -45,38 +45,42 @@ lib/
     calculator/
       models/
         institution_profile.dart
-        ledger_models.dart           # Legacy in-memory models (guest preview mode)
-        energy_activity_model.dart   # Phase 6 DB-backed EnergyActivity & EnergyActivityInput
-        generator_activity_model.dart # Phase 6 DB-backed GeneratorActivity & GeneratorActivityInput
-        lpg_activity_model.dart      # Phase 6 DB-backed LpgActivity & LpgActivityInput
-        paper_activity_model.dart    # Phase 6 DB-backed PaperActivity & PaperActivityInput
-        solar_activity_model.dart    # Phase 6 DB-backed SolarActivity & SolarActivityInput
-        tree_activity_model.dart     # Phase 6 DB-backed TreeActivity & TreeActivityInput
-        vehicle_activity_model.dart  # Phase 5 DB-backed VehicleActivity & VehicleActivityInput
-        waste_activity_model.dart    # Phase 6 DB-backed WasteActivity & WasteActivityInput
+        ledger_models.dart               # Legacy in-memory models (guest preview mode)
+        calculation_snapshot_model.dart  # Phase 7 DB-backed CalculationSnapshot & MonthlyEmissionPoint
+        energy_activity_model.dart       # Phase 6 DB-backed EnergyActivity & EnergyActivityInput
+        generator_activity_model.dart    # Phase 6 DB-backed GeneratorActivity & GeneratorActivityInput
+        lpg_activity_model.dart          # Phase 6 DB-backed LpgActivity & LpgActivityInput
+        paper_activity_model.dart        # Phase 6 DB-backed PaperActivity & PaperActivityInput
+        solar_activity_model.dart        # Phase 6 DB-backed SolarActivity & SolarActivityInput
+        tree_activity_model.dart         # Phase 6 DB-backed TreeActivity & TreeActivityInput
+        vehicle_activity_model.dart      # Phase 5 DB-backed VehicleActivity & VehicleActivityInput
+        waste_activity_model.dart        # Phase 6 DB-backed WasteActivity & WasteActivityInput
       providers/
-        energy_provider.dart         # Workspace-scoped EnergyProvider (Supabase CRUD)
-        generator_provider.dart      # Workspace-scoped GeneratorProvider (Supabase CRUD)
-        lpg_provider.dart            # Workspace-scoped LpgProvider (Supabase CRUD)
-        paper_provider.dart          # Workspace-scoped PaperProvider (Supabase CRUD)
-        solar_provider.dart          # Workspace-scoped SolarProvider (Supabase CRUD)
-        tree_provider.dart           # Workspace-scoped TreeProvider (Supabase CRUD)
-        vehicle_provider.dart        # Workspace-scoped VehicleProvider (Supabase CRUD)
-        waste_provider.dart          # Workspace-scoped WasteProvider (Supabase CRUD)
+        calculation_snapshot_provider.dart # Live multi-category aggregator + DB snapshot sync
+        energy_provider.dart             # Workspace-scoped EnergyProvider (Supabase CRUD)
+        generator_provider.dart          # Workspace-scoped GeneratorProvider (Supabase CRUD)
+        lpg_provider.dart                # Workspace-scoped LpgProvider (Supabase CRUD)
+        paper_provider.dart              # Workspace-scoped PaperProvider (Supabase CRUD)
+        solar_provider.dart              # Workspace-scoped SolarProvider (Supabase CRUD)
+        tree_provider.dart               # Workspace-scoped TreeProvider (Supabase CRUD)
+        vehicle_provider.dart            # Workspace-scoped VehicleProvider (Supabase CRUD)
+        waste_provider.dart              # Workspace-scoped WasteProvider (Supabase CRUD)
       repositories/
-        activity_repository_base.dart # Reusable period-scoped Supabase CRUD & error mapper
-        energy_repository.dart        # `energy_activities` queries
-        generator_repository.dart     # `generator_activities` queries
-        lpg_repository.dart           # `lpg_activities` queries
-        paper_repository.dart         # `paper_activities` queries
-        solar_repository.dart         # `solar_activities` queries
-        tree_repository.dart          # `tree_activities` queries
-        vehicle_repository.dart       # `vehicle_activities` queries
-        waste_repository.dart         # `waste_activities` queries
+        activity_repository_base.dart    # Reusable period-scoped Supabase CRUD & error mapper
+        calculation_snapshot_repository.dart # `calculation_snapshots` & `recompute_calculation_snapshot` RPC
+        energy_repository.dart            # `energy_activities` queries
+        generator_repository.dart         # `generator_activities` queries
+        lpg_repository.dart               # `lpg_activities` queries
+        paper_repository.dart             # `paper_activities` queries
+        solar_repository.dart             # `solar_activities` queries
+        tree_repository.dart              # `tree_activities` queries
+        vehicle_repository.dart           # `vehicle_activities` queries
+        waste_repository.dart             # `waste_activities` queries
       screens/calculator_screen.dart
       services/
-        activity_validators.dart     # Shared numeric/date/month validation helpers
-        calculator_engine.dart       # Global ChangeNotifier singleton (guest/non-migrated categories)
+        activity_validators.dart         # Shared numeric/date/month validation helpers
+        calculator_engine.dart           # Global ChangeNotifier singleton (guest preview mode)
+        emission_calculation_service.dart # Phase 7 pure deterministic GHG calculator (calc-v1.0.0)
       widgets/                       # VehicleLedgerWidget wired to VehicleProvider when signed in; 10 other widgets
     chatbot/
       widgets/ecobot_chat_drawer.dart # Local 6-item Q&A keyword matcher (no persistence)
@@ -139,7 +143,8 @@ lib/
   - `202612080008_phase6_solar_activities.sql`: Adds Table #12 (`solar_activities`) for clean PV offsets (`array_name`, `capacity_kw`, `monthly_generation_kwh`), indexes, integrity triggers, grants, and module-level RLS policies (`solar`).
   - `202612080009_phase6_tree_activities.sql`: Adds Table #13 (`tree_activities`) for native/custom tree carbon sinks (`species_key`, `custom_species_name`, `tree_count`, `custom_absorption_rate_kg`), indexes, integrity triggers, grants, and module-level RLS policies (`trees`).
   - `202612080010_phase6_waste_activities.sql`: Adds Table #14 (`waste_activities`) for recycled waste offsets (`material_key`, `monthly_recycled_kg`), indexes, integrity triggers, grants, and module-level RLS policies (`waste`).
-- **Not Yet Implemented:** Calculation/report tables (15–18) and Storage buckets/policies (Phases 7–10).
+  - `202612080011_phase7_emission_factors_and_snapshots.sql`: Adds Table #15 (`emission_factors` seeded with `v1.0.0` coefficients), Table #16 (`calculation_snapshots`), and `SECURITY DEFINER` `recompute_calculation_snapshot(...)` RPC (`calc-v1.0.0`).
+- **Not Yet Implemented:** Attachment & report tables (`institution_attachments` #17, `institution_reports` #18) and Storage buckets/policies (Phases 9–10).
 
 ---
 

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/widgets/auth_modal_sheet.dart';
 import '../features/auth/widgets/set_new_password_sheet.dart';
+import '../features/calculator/providers/calculation_snapshot_provider.dart';
 import '../features/calculator/providers/energy_provider.dart';
 import '../features/calculator/providers/generator_provider.dart';
 import '../features/calculator/providers/lpg_provider.dart';
@@ -71,6 +72,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     SolarProvider().syncWithWorkspace(_workspaceProvider);
     TreeProvider().syncWithWorkspace(_workspaceProvider);
     WasteProvider().syncWithWorkspace(_workspaceProvider);
+    CalculationSnapshotProvider().syncWithWorkspace(_workspaceProvider);
     final deactivated = _workspaceProvider.deactivationMessage;
     if (deactivated != null) {
       _workspaceProvider.clearDeactivationMessage();

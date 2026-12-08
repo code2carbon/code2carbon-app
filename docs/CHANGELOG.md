@@ -278,4 +278,23 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 lints/errors across all calculator widgets).
 - `flutter test`: Executed — 64/64 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/solar_activity_test.dart` 4/4, `test/tree_activity_test.dart` 4/4, `test/waste_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase Waste CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase Waste CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 7] — Emission Calculation Engine & Calculation Snapshots (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080011_phase7_emission_factors_and_snapshots.sql`: Created Table #15 (`emission_factors` seeded with `v1.0.0` coefficients), Table #16 (`calculation_snapshots` with RLS and unfloored `net_emissions_kg`), and `SECURITY DEFINER` RPC `recompute_calculation_snapshot(p_institution_id, p_reporting_period_id, p_include_student_baseline)`.
+- `lib/features/calculator/models/calculation_snapshot_model.dart` (`CalculationSnapshot`, `MonthlyEmissionPoint`).
+- `lib/features/calculator/services/emission_calculation_service.dart` (pure deterministic `calc-v1.0.0` calculator matching PostgreSQL aggregation).
+- `lib/features/calculator/repositories/calculation_snapshot_repository.dart` & `lib/features/calculator/providers/calculation_snapshot_provider.dart`.
+- `test/emission_calculation_test.dart` (4 unit & widget tests verifying all 8 categories, LPG single-factor fix, student baseline toggle, unfloored negative net emissions, `fromJson` parsing, and summary widgets).
+
+### Changed
+- `lib/features/calculator/widgets/docked_summary_bar.dart`: Wired to `CalculationSnapshotProvider` for active workspaces (preserving guest preview) and negative net highlight.
+- `lib/features/calculator/widgets/final_summary_tab.dart`: Wired to live `CalculationSnapshotProvider` totals, Scope/Category breakdowns, student baseline toggle, and real server-side **Recompute & Save Verified Snapshot** RPC (replacing simulated AI sync stub).
+- `lib/app/main_navigation_shell.dart`: Synced `CalculationSnapshotProvider` with `WorkspaceProvider`.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 7 files).
+- `flutter test`: Executed — 68/68 passed (`test/emission_calculation_test.dart` 4/4, plus all 64 prior tests).
+- Live Supabase `emission_factors` & `recompute_calculation_snapshot` test: **Pending SQL migration apply & manual verification**.

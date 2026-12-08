@@ -47,14 +47,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** CRUD persistence, refresh, multi-member visibility, unauthorized rejection.
 
 ## Phase 6: Remaining Activity Categories
-- **Status:** `IN PROGRESS` *(Categories 1–6 Energy, Generator, LPG, Paper, Solar & Trees `VERIFIED` live; Category 7/7 Waste `IMPLEMENTED` — 64/64 tests passing; live verification pending before Phase 7)*
+- **Status:** `VERIFIED` *(All 7 categories `energy_activities` through `waste_activities` verified live)*
 - **Dependencies:** Phase 5
 - **Description:** Implement migrations, RLS, indexes, models, repositories, and form wiring one category at a time for: Energy (`energy_activities`), Generator (`generator_activities`), LPG (`lpg_activities`), Paper (`paper_activities`), Solar (`solar_activities`), Trees (`tree_activities`), and Waste (`waste_activities`).
 - **Completion Criteria:** All 7 categories verified individually for CRUD, RLS, and multi-user visibility.
 - **Testing Requirements:** Per-category CRUD + RLS + unit/widget tests before advancing to next category.
 
 ## Phase 7: Emission Calculation Engine
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(68/68 tests passing; live `emission_factors` & `calculation_snapshots` verification pending)*
 - **Dependencies:** Phase 6
 - **Description:** Produce calculation specification per category; seed and use centralized `emission_factors` table; resolve confirmed bugs (LPG double-factor, energy/generator separation, paper overlap, vehicle formula/days, negative net emissions preservation); persist `calculation_snapshots` via secure server-side/PostgreSQL function.
 - **Completion Criteria:** Methodological decisions approved and recorded in `docs/DECISIONS.md`; deterministic calculation tests pass.

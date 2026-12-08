@@ -74,3 +74,16 @@ Each significant decision is recorded here with context, alternatives, and conse
 - **Reason:** Avoids duplicating boilerplate SQL trigger logic and Supabase query/error code across all 8 activity categories (Phases 5–6) while guaranteeing strict server-side tenant & period integrity.
 - **Alternatives Considered:** Implementing separate custom triggers and separate Supabase error handlers per category table.
 - **Consequences:** Phase 6 categories (energy, generator, LPG, paper, solar, tree, waste) can reuse `ActivityRepositoryBase` and attach `trg_*_integrity` directly.
+
+## DEC-011: Phase 7 Emission Calculation Methodology (`v1.0.0` / `calc-v1.0.0`)
+- **Date:** 2026-12-08
+- **Decision:** Standardize verified period calculations across both PostgreSQL (`recompute_calculation_snapshot`) and Dart (`EmissionCalculationService`) with:
+  1. Seeded `public.emission_factors` (`v1.0.0`) as authoritative DB coefficients.
+  2. Vehicles: `vehicle_count * distance_km_per_day * fuel_factor * 0.0485 * operating_days_per_month` (Scope 1 for non-EV institute vehicles, Scope 2 for institute EVs, Scope 3 for staff/student/other).
+  3. Energy vs. Generator separation: Electricity/Grid utilities remain in `energy_activities` (`natural-gas` = Scope 1; `purchased-grid` / `coal-power` = Scope 2; `solar-power` / `wind-power` = 0); Backup generators remain strictly in `generator_activities` (Scope 1 direct fuel combustion).
+  4. LPG single-factor fix: `cylinder_count * cylinder_weight_kg * 2.988` (eliminates the legacy `monthlyKg * 12 * 2.988` double-factor error).
+  5. Paper double-counting control: Explicit `include_student_paper_baseline` toggle on `calculation_snapshots` & UI (`student_count * 0.75 * 3.591`), kept alongside itemized departmental paper reams in `breakdown_json`.
+  6. Unfloored mathematical `net_emissions_kg = gross_emissions_kg - total_offsets_kg` (negative values preserved when offsets exceed gross).
+- **Reason:** Guarantees exact numerical parity between offline/live Flutter previews, saved Supabase `calculation_snapshots`, and future Phase 8/10 Dashboard and PDF Reports.
+- **Alternatives Considered:** Computing totals only on the client or continuing to clamp `netTons` to `0.0`.
+- **Consequences:** `DockedSummaryBar` and `FinalSummaryTab` display real multi-user workspace totals and save traceable server snapshots, while legacy guest preview retains compatibility in `CalculatorEngine`.
