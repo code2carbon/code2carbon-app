@@ -262,4 +262,20 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Tree files (3 pre-existing lints in unrelated files).
 - `flutter test`: Executed — 60/60 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/solar_activity_test.dart` 4/4, `test/tree_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase Tree CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase Tree CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 6 — Category 7/7: Waste Recycling] — Waste Recycling & Circular Offsets CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080010_phase6_waste_activities.sql`: Table #14 (`waste_activities`) with material CHECK (`paper`, `plastic`, `organic`, `metal`, `glass`, `ewaste`, `battery`, `biomedical`, `hazardous`), `monthly_recycled_kg >= 0`, indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'waste'`).
+- `lib/features/calculator/models/waste_activity_model.dart`, `lib/features/calculator/repositories/waste_repository.dart`, `lib/features/calculator/providers/waste_provider.dart`.
+- `test/waste_activity_test.dart` (4 unit & widget tests for JSON parsing & material coefficients, payload normalization, workspace guards, and `WasteOffsetWidget` UI).
+
+### Changed
+- `lib/features/calculator/widgets/waste_offset_widget.dart`: Connected directly to `WasteProvider` & Supabase when in an active workspace (preserving guest preview mode), added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states, and cleaned `unnecessary_underscores`.
+- `lib/app/main_navigation_shell.dart`: Synced `WasteProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 lints/errors across all calculator widgets).
+- `flutter test`: Executed — 64/64 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/solar_activity_test.dart` 4/4, `test/tree_activity_test.dart` 4/4, `test/waste_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase Waste CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.

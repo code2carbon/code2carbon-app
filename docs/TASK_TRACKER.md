@@ -49,8 +49,8 @@
 - [x] LPG (`lpg_activities`) — fix `'faculty-dining'` preset mismatch (`VERIFIED` live)
 - [x] Paper (`paper_activities`) — prevent student/dept double-counting (`VERIFIED` live)
 - [x] Solar (`solar_activities`) (`VERIFIED` live)
-- [x] Trees (`tree_activities`) (`IMPLEMENTED` — live CRUD & RLS test pending)
-- [ ] Waste (`waste_activities`) (`NOT STARTED`)
+- [x] Trees (`tree_activities`) (`VERIFIED` live)
+- [x] Waste (`waste_activities`) (`IMPLEMENTED` — live CRUD & RLS test pending)
 
 ## 7. Emission Calculation Engine
 - [ ] Formalize calculation specification per category (`NOT STARTED`)

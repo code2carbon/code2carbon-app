@@ -47,7 +47,7 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** CRUD persistence, refresh, multi-member visibility, unauthorized rejection.
 
 ## Phase 6: Remaining Activity Categories
-- **Status:** `IN PROGRESS` *(Categories 1–5 Energy, Generator, LPG, Paper & Solar `VERIFIED` live; Category 6/7 Trees `IMPLEMENTED` — 60/60 tests passing; live verification pending before Category 7 Waste)*
+- **Status:** `IN PROGRESS` *(Categories 1–6 Energy, Generator, LPG, Paper, Solar & Trees `VERIFIED` live; Category 7/7 Waste `IMPLEMENTED` — 64/64 tests passing; live verification pending before Phase 7)*
 - **Dependencies:** Phase 5
 - **Description:** Implement migrations, RLS, indexes, models, repositories, and form wiring one category at a time for: Energy (`energy_activities`), Generator (`generator_activities`), LPG (`lpg_activities`), Paper (`paper_activities`), Solar (`solar_activities`), Trees (`tree_activities`), and Waste (`waste_activities`).
 - **Completion Criteria:** All 7 categories verified individually for CRUD, RLS, and multi-user visibility.
