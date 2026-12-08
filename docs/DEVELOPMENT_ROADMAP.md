@@ -54,14 +54,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Per-category CRUD + RLS + unit/widget tests before advancing to next category.
 
 ## Phase 7: Emission Calculation Engine
-- **Status:** `IMPLEMENTED` *(68/68 tests passing; live `emission_factors` & `calculation_snapshots` verification pending)*
+- **Status:** `VERIFIED` *(Seeded `emission_factors` #15, `calculation_snapshots` #16, and `recompute_calculation_snapshot` RPC verified live)*
 - **Dependencies:** Phase 6
 - **Description:** Produce calculation specification per category; seed and use centralized `emission_factors` table; resolve confirmed bugs (LPG double-factor, energy/generator separation, paper overlap, vehicle formula/days, negative net emissions preservation); persist `calculation_snapshots` via secure server-side/PostgreSQL function.
 - **Completion Criteria:** Methodological decisions approved and recorded in `docs/DECISIONS.md`; deterministic calculation tests pass.
 - **Testing Requirements:** Known-input/expected-output calculation tests across all categories and scopes.
 
 ## Phase 8: Real Dashboard
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(71/71 tests passing; live Dashboard verification pending)*
 - **Dependencies:** Phase 7
 - **Description:** Replace hardcoded `DashboardDataModel.defaultData` with queries over saved institution + reporting period records and snapshots. Support Scope 1/2/3, gross, offsets, net, category breakdown, monthly trends, period comparisons, per-capita and spatial intensity metrics, plus loading/empty/error states.
 - **Completion Criteria:** Zero hardcoded sample values on `DashboardScreen`.

@@ -95,51 +95,65 @@ class _ScopeDonutChartState extends State<ScopeDonutChart> {
                     borderData: FlBorderData(show: false),
                     sectionsSpace: 3,
                     centerSpaceRadius: 54,
-                    sections: [
-                      // Scope 1
-                      PieChartSectionData(
-                        color: AppColors.scope1,
-                        value: widget.data.scope1Tons,
-                        title: '${s1Pct.toStringAsFixed(0)}%',
-                        radius: _touchedIndex == 0 ? 32 : 26,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      // Scope 2
-                      PieChartSectionData(
-                        color: AppColors.scope2,
-                        value: widget.data.scope2Tons,
-                        title: '${s2Pct.toStringAsFixed(0)}%',
-                        radius: _touchedIndex == 1 ? 32 : 26,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      // Scope 3
-                      PieChartSectionData(
-                        color: AppColors.scope3,
-                        value: widget.data.scope3Tons,
-                        title: '${s3Pct.toStringAsFixed(0)}%',
-                        radius: _touchedIndex == 2 ? 32 : 26,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                    sections: total <= 0
+                        ? [
+                            PieChartSectionData(
+                              color: const Color(0xFFE2E8F0),
+                              value: 1,
+                              title: '0%',
+                              radius: 26,
+                              titleStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ]
+                        : [
+                            // Scope 1
+                            PieChartSectionData(
+                              color: AppColors.scope1,
+                              value: widget.data.scope1Tons,
+                              title: '${s1Pct.toStringAsFixed(0)}%',
+                              radius: _touchedIndex == 0 ? 32 : 26,
+                              titleStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            // Scope 2
+                            PieChartSectionData(
+                              color: AppColors.scope2,
+                              value: widget.data.scope2Tons,
+                              title: '${s2Pct.toStringAsFixed(0)}%',
+                              radius: _touchedIndex == 1 ? 32 : 26,
+                              titleStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            // Scope 3
+                            PieChartSectionData(
+                              color: AppColors.scope3,
+                              value: widget.data.scope3Tons,
+                              title: '${s3Pct.toStringAsFixed(0)}%',
+                              radius: _touchedIndex == 2 ? 32 : 26,
+                              titleStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                   ),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${total.toStringAsFixed(0)}t',
+                      '${total < 10 ? total.toStringAsFixed(2) : total.toStringAsFixed(1)}t',
                       style: AppTypography.displaySmall.copyWith(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,

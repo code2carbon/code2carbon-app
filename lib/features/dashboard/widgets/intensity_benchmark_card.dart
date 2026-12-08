@@ -30,16 +30,19 @@ class IntensityBenchmarkCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Intensity Benchmarks',
-                      style: AppTypography.titleMedium.copyWith(fontSize: 16)),
-                  const SizedBox(height: 2),
-                  Text('Normalized per-capita & spatial metrics',
-                      style: AppTypography.bodySmall),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Intensity Benchmarks',
+                        style: AppTypography.titleMedium.copyWith(fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text('Normalized per-capita & spatial metrics',
+                        style: AppTypography.bodySmall),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(

@@ -42,16 +42,32 @@ class EmissionSourcesBreakdown extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (context, index) {
-              final cat = categories[index];
-              return _HotspotItem(cat: cat);
-            },
-          ),
+          if (categories.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.lightBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Text(
+                'No emission sources logged yet for this reporting period.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textMuted,
+                ),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: categories.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              itemBuilder: (context, index) {
+                final cat = categories[index];
+                return _HotspotItem(cat: cat);
+              },
+            ),
         ],
       ),
     );
@@ -88,7 +104,7 @@ class _HotspotItem extends StatelessWidget {
                     style: AppTypography.labelLarge.copyWith(fontSize: 13),
                   ),
                   Text(
-                    '${cat.tons.toStringAsFixed(0)} tCO₂e • ${cat.percentage.toStringAsFixed(0)}% of total',
+                    '${cat.tons < 10 ? cat.tons.toStringAsFixed(2) : cat.tons.toStringAsFixed(1)} tCO₂e • ${cat.percentage.toStringAsFixed(0)}% of total',
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textMuted,
                       fontSize: 11,

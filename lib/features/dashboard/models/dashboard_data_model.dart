@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 
-/// Monthly emission record for trends
+/// Monthly emission record for trends.
 class MonthlyEmissionPoint {
   final String month;
   final double emissionsTons;
@@ -12,7 +12,7 @@ class MonthlyEmissionPoint {
   });
 }
 
-/// Category source item for hotspot breakdown
+/// Category source item for hotspot breakdown.
 class EmissionCategoryItem {
   final String name;
   final String scope;
@@ -31,8 +31,15 @@ class EmissionCategoryItem {
   });
 }
 
-/// Master Dashboard Data Model
+/// Master Dashboard Data Model.
 class DashboardDataModel {
+  final String institutionName;
+  final String periodLabel;
+  final String auditStatus;
+  final bool isPersistedSnapshot;
+  final bool hasComparison;
+  final String? comparisonLabel;
+
   final double totalGrossTons;
   final double totalNetTons;
   final double totalOffsetsTons;
@@ -40,7 +47,7 @@ class DashboardDataModel {
   final double scope2Tons;
   final double scope3Tons;
 
-  // YoY % changes
+  // Period-over-period % changes
   final double grossYoyPct;
   final double scope1YoyPct;
   final double scope2YoyPct;
@@ -57,6 +64,12 @@ class DashboardDataModel {
   final List<EmissionCategoryItem> categories;
 
   const DashboardDataModel({
+    this.institutionName = 'Sample Campus',
+    this.periodLabel = 'FY 2025-26',
+    this.auditStatus = 'Compliant',
+    this.isPersistedSnapshot = false,
+    this.hasComparison = true,
+    this.comparisonLabel,
     required this.totalGrossTons,
     required this.totalNetTons,
     required this.totalOffsetsTons,
@@ -76,8 +89,19 @@ class DashboardDataModel {
     required this.categories,
   });
 
-  /// Default baseline data matching CarbonTrack reference inventory
+  bool get isEmpty =>
+      totalGrossTons == 0.0 &&
+      totalOffsetsTons == 0.0 &&
+      monthlyTrends.isEmpty;
+
+  /// Guest preview baseline data (used strictly when logged out).
   static DashboardDataModel get defaultData => const DashboardDataModel(
+        institutionName: 'Preview Campus',
+        periodLabel: 'FY 2025-26',
+        auditStatus: 'Preview',
+        isPersistedSnapshot: false,
+        hasComparison: true,
+        comparisonLabel: 'Sample YoY',
         totalGrossTons: 824.0,
         totalNetTons: 712.5,
         totalOffsetsTons: 111.5,

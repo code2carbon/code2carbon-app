@@ -81,12 +81,15 @@ lib/
         activity_validators.dart         # Shared numeric/date/month validation helpers
         calculator_engine.dart           # Global ChangeNotifier singleton (guest preview mode)
         emission_calculation_service.dart # Phase 7 pure deterministic GHG calculator (calc-v1.0.0)
-      widgets/                       # VehicleLedgerWidget wired to VehicleProvider when signed in; 10 other widgets
+      widgets/                       # All 8 category ledgers + DockedSummaryBar + FinalSummaryTab wired to Supabase when signed in
     chatbot/
       widgets/ecobot_chat_drawer.dart # Local 6-item Q&A keyword matcher (no persistence)
     dashboard/
       models/dashboard_data_model.dart
-      screens/dashboard_screen.dart  # Renders DashboardDataModel.defaultData
+      providers/dashboard_provider.dart # Combines live activity totals & period snapshots
+      repositories/dashboard_repository.dart # `calculation_snapshots` period queries
+      screens/dashboard_screen.dart     # Live institution analytics + loading/empty/error states
+      services/dashboard_mapper.dart    # Snapshot -> DashboardDataModel + YoY comparison & ESG grade
       widgets/                       # KPI grid, donut chart, monthly trend, sources, intensity, ESG audit simulator
     home/
       screens/home_screen.dart
@@ -122,7 +125,7 @@ lib/
 
 **Target layers not yet implemented:**
 - `core/utils/`
-- `repositories/` and `providers/` in calculator, dashboard, planner, and reports features
+- `repositories/` and `providers/` in planner and reports features
 
 ---
 

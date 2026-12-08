@@ -11,8 +11,13 @@ class DashboardKpiGrid extends StatelessWidget {
     required this.data,
   });
 
+  String _fmtTons(double v) =>
+      v.abs() < 10 ? v.toStringAsFixed(2) : v.toStringAsFixed(1);
+
   @override
   Widget build(BuildContext context) {
+    final isNegative = data.totalNetTons < 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -40,32 +45,41 @@ class DashboardKpiGrid extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.verified_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.verified_rounded,
-                          color: Colors.white,
-                          size: 16,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isNegative
+                                ? 'NET CARBON SINK (NEGATIVE)'
+                                : 'NET CARBON FOOTPRINT',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: Colors.white.withValues(alpha: 0.9),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'NET CARBON FOOTPRINT',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -74,7 +88,7 @@ class DashboardKpiGrid extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      'FY 2025-26',
+                      data.periodLabel,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
@@ -90,7 +104,7 @@ class DashboardKpiGrid extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    data.totalNetTons.toStringAsFixed(1),
+                    _fmtTons(data.totalNetTons),
                     style: AppTypography.displayLarge.copyWith(
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
@@ -100,7 +114,7 @@ class DashboardKpiGrid extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'tCO₂e / yr',
+                    'tCO₂e',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -117,16 +131,16 @@ class DashboardKpiGrid extends StatelessWidget {
                 children: [
                   _HeroMetricSub(
                     label: 'Gross Emissions',
-                    value: '${data.totalGrossTons.toStringAsFixed(0)} t',
+                    value: '${_fmtTons(data.totalGrossTons)} t',
                   ),
                   _HeroMetricSub(
                     label: 'Clean Offsets',
-                    value: '-${data.totalOffsetsTons.toStringAsFixed(1)} t',
+                    value: '-${_fmtTons(data.totalOffsetsTons)} t',
                     isOffset: true,
                   ),
                   _HeroMetricSub(
-                    label: 'Audit Status',
-                    value: 'Compliant',
+                    label: 'Status',
+                    value: data.auditStatus,
                   ),
                 ],
               ),
@@ -145,32 +159,39 @@ class DashboardKpiGrid extends StatelessWidget {
           mainAxisSpacing: 10,
           childAspectRatio: 1.25,
           children: [
-
             _KpiTile(
               title: 'Gross CO₂e',
-              value: '${data.totalGrossTons.toStringAsFixed(0)} t',
+              value: '${_fmtTons(data.totalGrossTons)} t',
               yoyPct: data.grossYoyPct,
+              hasComparison: data.hasComparison,
+              comparisonLabel: data.comparisonLabel,
               badgeColor: AppColors.primary,
               icon: Icons.cloud_outlined,
             ),
             _KpiTile(
               title: 'Scope 1 (Direct)',
-              value: '${data.scope1Tons.toStringAsFixed(0)} t',
+              value: '${_fmtTons(data.scope1Tons)} t',
               yoyPct: data.scope1YoyPct,
+              hasComparison: data.hasComparison,
+              comparisonLabel: data.comparisonLabel,
               badgeColor: AppColors.scope1,
               icon: Icons.local_fire_department_outlined,
             ),
             _KpiTile(
               title: 'Scope 2 (Energy)',
-              value: '${data.scope2Tons.toStringAsFixed(0)} t',
+              value: '${_fmtTons(data.scope2Tons)} t',
               yoyPct: data.scope2YoyPct,
+              hasComparison: data.hasComparison,
+              comparisonLabel: data.comparisonLabel,
               badgeColor: AppColors.scope2,
               icon: Icons.bolt_outlined,
             ),
             _KpiTile(
               title: 'Scope 3 (Value Chain)',
-              value: '${data.scope3Tons.toStringAsFixed(0)} t',
+              value: '${_fmtTons(data.scope3Tons)} t',
               yoyPct: data.scope3YoyPct,
+              hasComparison: data.hasComparison,
+              comparisonLabel: data.comparisonLabel,
               badgeColor: AppColors.scope3,
               icon: Icons.sync_alt_rounded,
             ),
@@ -223,6 +244,8 @@ class _KpiTile extends StatelessWidget {
   final String title;
   final String value;
   final double yoyPct;
+  final bool hasComparison;
+  final String? comparisonLabel;
   final Color badgeColor;
   final IconData icon;
 
@@ -230,6 +253,8 @@ class _KpiTile extends StatelessWidget {
     required this.title,
     required this.value,
     required this.yoyPct,
+    required this.hasComparison,
+    this.comparisonLabel,
     required this.badgeColor,
     required this.icon,
   });
@@ -290,30 +315,45 @@ class _KpiTile extends StatelessWidget {
               color: AppColors.dark,
             ),
           ),
-          Row(
-            children: [
-              Icon(
-                isDecrease
-                    ? Icons.trending_down_rounded
-                    : Icons.trending_up_rounded,
-                size: 14,
-                color: isDecrease
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFEF4444),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '${yoyPct.abs().toStringAsFixed(1)}% vs LY',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+          if (hasComparison)
+            Row(
+              children: [
+                Icon(
+                  isDecrease
+                      ? Icons.trending_down_rounded
+                      : Icons.trending_up_rounded,
+                  size: 14,
                   color: isDecrease
                       ? const Color(0xFF10B981)
                       : const Color(0xFFEF4444),
                 ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    '${yoyPct.abs().toStringAsFixed(1)}% ${comparisonLabel ?? 'vs prev'}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDecrease
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFFEF4444),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              'Active period baseline',
+              style: AppTypography.bodySmall.copyWith(
+                fontSize: 10.5,
+                color: AppColors.textMuted,
               ),
-            ],
-          ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
         ],
       ),
     );

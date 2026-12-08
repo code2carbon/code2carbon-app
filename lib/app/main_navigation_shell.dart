@@ -14,6 +14,7 @@ import '../features/calculator/providers/vehicle_provider.dart';
 import '../features/calculator/providers/waste_provider.dart';
 import '../features/calculator/screens/calculator_screen.dart';
 import '../features/chatbot/widgets/ecobot_chat_drawer.dart';
+import '../features/dashboard/providers/dashboard_provider.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../features/dashboard/widgets/esg_audit_simulator_sheet.dart';
 import '../features/home/screens/home_screen.dart';
@@ -73,6 +74,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     TreeProvider().syncWithWorkspace(_workspaceProvider);
     WasteProvider().syncWithWorkspace(_workspaceProvider);
     CalculationSnapshotProvider().syncWithWorkspace(_workspaceProvider);
+    DashboardProvider().syncWithWorkspace(_workspaceProvider);
     final deactivated = _workspaceProvider.deactivationMessage;
     if (deactivated != null) {
       _workspaceProvider.clearDeactivationMessage();

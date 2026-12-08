@@ -47,8 +47,12 @@ class MonthlyTrendChart extends StatelessWidget {
                   Text('Monthly Emissions Trend',
                       style: AppTypography.titleMedium.copyWith(fontSize: 16)),
                   const SizedBox(height: 2),
-                  Text('Rolling 12 months • tCO₂e/mo',
-                      style: AppTypography.bodySmall),
+                  Text(
+                    monthlyData.isEmpty
+                        ? 'Period monthly trend • tCO₂e/mo'
+                        : '${monthlyData.length} logged ${monthlyData.length == 1 ? 'month' : 'months'} • tCO₂e/mo',
+                    style: AppTypography.bodySmall,
+                  ),
                 ],
               ),
               Container(
@@ -78,19 +82,39 @@ class MonthlyTrendChart extends StatelessWidget {
           ),
           const SizedBox(height: 22),
 
-          // Chart Display
-          SizedBox(
-            height: 190,
-            child: LineChart(
-              LineChartData(
-                minX: 0,
-                maxX: (monthlyData.length - 1).toDouble(),
-                minY: 0,
-                maxY: chartMaxY > 0 ? chartMaxY : 100,
+          // Chart Display (handles 0 or 1+ data points without fl_chart asserts)
+          if (monthlyData.isEmpty)
+            Container(
+              height: 150,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.lightBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Text(
+                'No monthly activity logs recorded for this period yet.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textMuted,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            SizedBox(
+              height: 190,
+              child: LineChart(
+                LineChartData(
+                  minX: monthlyData.length == 1 ? -0.5 : 0,
+                  maxX: monthlyData.length == 1
+                      ? 0.5
+                      : (monthlyData.length - 1).toDouble(),
+                  minY: 0,
+                  maxY: chartMaxY > 0 ? chartMaxY : 10,
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  horizontalInterval: chartMaxY / 4 > 0 ? chartMaxY / 4 : 25,
+                  horizontalInterval: chartMaxY / 4 > 0 ? chartMaxY / 4 : 2.5,
                   getDrawingHorizontalLine: (value) => FlLine(
                     color: AppColors.borderDivider,
                     strokeWidth: 1,
@@ -105,7 +129,7 @@ class MonthlyTrendChart extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 34,
-                      interval: chartMaxY / 4 > 0 ? chartMaxY / 4 : 25,
+                      interval: chartMaxY / 4 > 0 ? chartMaxY / 4 : 2.5,
                       getTitlesWidget: (value, meta) {
                         return Text(
                           '${value.toInt()}t',
@@ -118,8 +142,11 @@ class MonthlyTrendChart extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 22,
-                      interval: 2,
+                      interval: monthlyData.length <= 6 ? 1 : 2,
                       getTitlesWidget: (value, meta) {
+                        if (value != value.roundToDouble()) {
+                          return const SizedBox.shrink();
+                        }
                         final idx = value.toInt();
                         if (idx >= 0 && idx < monthlyData.length) {
                           return Text(

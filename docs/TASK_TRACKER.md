@@ -59,12 +59,12 @@
 - [x] Verify Vehicle formula (`0.0485`) and operating days (`IMPLEMENTED`)
 - [x] Remove silent zero-clamping on mathematical `netTons` (`IMPLEMENTED` in `CalculationSnapshot` & RPC)
 - [x] Keep guest `CalculationSummary` compatible while superseding live totals via `CalculationSnapshot` (`IMPLEMENTED`)
-- [x] Persist `calculation_snapshots` with factor & calculation versions (`IMPLEMENTED` — live RPC test pending)
+- [x] Persist `calculation_snapshots` with factor & calculation versions (`VERIFIED` live)
 
 ## 8. Dashboard & Net-Zero Planner
-- [ ] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`NOT STARTED`)
-- [ ] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`NOT STARTED`)
-- [ ] Implement loading, empty, and error states (`NOT STARTED`)
+- [x] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`IMPLEMENTED` — live test pending)
+- [ ] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`NOT STARTED` — Phase 11)
+- [x] Implement loading, empty, and error states (`IMPLEMENTED` — live test pending)
 
 ## 9. Storage, Attachments & PDF Reports
 - [ ] Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) + policies (`NOT STARTED`)

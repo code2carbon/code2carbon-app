@@ -297,4 +297,23 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 7 files).
 - `flutter test`: Executed — 68/68 passed (`test/emission_calculation_test.dart` 4/4, plus all 64 prior tests).
-- Live Supabase `emission_factors` & `recompute_calculation_snapshot` test: **Pending SQL migration apply & manual verification**.
+- Live Supabase `emission_factors` & `recompute_calculation_snapshot` test: **Verified live by user**.
+
+## [Phase 8] — Real Dashboard (2026-12-08)
+
+### Added
+- `lib/features/dashboard/repositories/dashboard_repository.dart`: Fetches institution-wide `calculation_snapshots` across reporting periods for period-over-period comparisons.
+- `lib/features/dashboard/services/dashboard_mapper.dart`: Maps `CalculationSnapshot` + `Institution` + `ReportingPeriod` + optional prior period snapshot into `DashboardDataModel` (dynamic KPI values, real YoY/period % deltas, ranked non-zero category hotspots, monthly trend points, and dynamic ESG grading).
+- `lib/features/dashboard/providers/dashboard_provider.dart`: Workspace-scoped dashboard provider combining `CalculationSnapshotProvider` live inventory totals and persisted period snapshots.
+- `test/dashboard_test.dart` (3 unit & widget tests for snapshot-to-dashboard mapping, period comparison math, empty & net-negative periods, and zero/single-point chart safety).
+
+### Changed
+- `lib/features/dashboard/screens/dashboard_screen.dart`: Replaced hardcoded sample defaults with reactive `DashboardProvider` + `CalculationSnapshotProvider` + all 8 Supabase activity providers, adding pull-to-refresh, context labels, loading spinner, error/retry banner, empty-period CTA, and logged-out preview notice.
+- `lib/features/dashboard/models/dashboard_data_model.dart`: Extended with institution, active period, audit status, comparison flags, and `isEmpty`.
+- `lib/features/dashboard/widgets/dashboard_kpi_grid.dart`, `scope_donut_chart.dart`, `monthly_trend_chart.dart`, `emission_sources_breakdown.dart`, `intensity_benchmark_card.dart`: Fixed zero-data / single-point `fl_chart` assertions, removed hardcoded `FY 2025-26` / `Compliant` strings, handled negative net labels and empty states cleanly, and improved decimal precision.
+- `lib/app/main_navigation_shell.dart`: Synced `DashboardProvider` with `WorkspaceProvider`.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 8 files).
+- `flutter test`: Executed — 71/71 passed (`test/dashboard_test.dart` 3/3, plus all 68 prior tests).
+- Live Supabase Dashboard verification across empty, partial/full, multi-staff, and period switching: **Pending manual device verification**.
