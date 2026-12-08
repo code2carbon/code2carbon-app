@@ -7,6 +7,7 @@ import '../features/calculator/providers/energy_provider.dart';
 import '../features/calculator/providers/generator_provider.dart';
 import '../features/calculator/providers/lpg_provider.dart';
 import '../features/calculator/providers/paper_provider.dart';
+import '../features/calculator/providers/solar_provider.dart';
 import '../features/calculator/providers/vehicle_provider.dart';
 import '../features/calculator/screens/calculator_screen.dart';
 import '../features/chatbot/widgets/ecobot_chat_drawer.dart';
@@ -65,6 +66,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     GeneratorProvider().syncWithWorkspace(_workspaceProvider);
     LpgProvider().syncWithWorkspace(_workspaceProvider);
     PaperProvider().syncWithWorkspace(_workspaceProvider);
+    SolarProvider().syncWithWorkspace(_workspaceProvider);
     final deactivated = _workspaceProvider.deactivationMessage;
     if (deactivated != null) {
       _workspaceProvider.clearDeactivationMessage();

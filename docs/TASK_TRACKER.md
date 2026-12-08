@@ -47,8 +47,8 @@
 - [x] Energy (`energy_activities`) — exclude diesel generator (`VERIFIED` live)
 - [x] Generators (`generator_activities`) (`VERIFIED` live)
 - [x] LPG (`lpg_activities`) — fix `'faculty-dining'` preset mismatch (`VERIFIED` live)
-- [x] Paper (`paper_activities`) — prevent student/dept double-counting (`IMPLEMENTED` — live CRUD & RLS test pending)
-- [ ] Solar (`solar_activities`) (`NOT STARTED`)
+- [x] Paper (`paper_activities`) — prevent student/dept double-counting (`VERIFIED` live)
+- [x] Solar (`solar_activities`) (`IMPLEMENTED` — live CRUD & RLS test pending)
 - [ ] Trees (`tree_activities`) (`NOT STARTED`)
 - [ ] Waste (`waste_activities`) (`NOT STARTED`)
 

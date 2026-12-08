@@ -230,4 +230,20 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Paper files (5 pre-existing lints in unrelated files).
 - `flutter test`: Executed — 52/52 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase Paper CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase Paper CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 6 — Category 5/7: Solar PV] — Solar Generation & Clean Offsets CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080008_phase6_solar_activities.sql`: Table #12 (`solar_activities`) with non-empty `array_name`, non-negative `capacity_kw` and `monthly_generation_kwh`, indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'solar'`).
+- `lib/features/calculator/models/solar_activity_model.dart`, `lib/features/calculator/repositories/solar_repository.dart`, `lib/features/calculator/providers/solar_provider.dart`.
+- `test/solar_activity_test.dart` (4 unit & widget tests for JSON parsing & offset factor, payload normalization, workspace guards, and `SolarOffsetWidget` UI).
+
+### Changed
+- `lib/features/calculator/widgets/solar_offset_widget.dart`: Connected directly to `SolarProvider` & Supabase when in an active workspace (preserving guest preview mode), added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states, and cleaned `unnecessary_underscores`.
+- `lib/app/main_navigation_shell.dart`: Synced `SolarProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Solar files (4 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 56/56 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/solar_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase Solar CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
