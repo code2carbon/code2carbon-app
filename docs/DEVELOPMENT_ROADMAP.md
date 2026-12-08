@@ -68,14 +68,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Empty institution, partial/full categories, multi-staff, period/institution switching.
 
 ## Phase 9: Attachments and Supabase Storage
-- **Status:** `IMPLEMENTED` *(75/75 tests passing; live bucket & upload verification pending)*
+- **Status:** `VERIFIED` *(Private Storage buckets, signed URLs, and `institution_attachments` verified live)*
 - **Dependencies:** Phase 6
 - **Description:** Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) with `{institution_id}/{reporting_period_id}/...` paths, RLS/Storage policies, signed URLs, metadata in `institution_attachments`, progress/validation/error handling.
 - **Completion Criteria:** No local device paths stored as cloud references; cross-institution access blocked.
 - **Testing Requirements:** Upload/view/delete across authorized and unauthorized accounts.
 
 ## Phase 10: PDF Reports and Report History
-- **Status:** `NOT STARTED`
+- **Status:** `IMPLEMENTED` *(79/79 tests passing; live PDF archive & immutability verification pending)*
 - **Dependencies:** Phase 7, Phase 9
 - **Description:** Generate accredited PDFs from saved Supabase records and verified `calculation_snapshots`; upload to private `reports` bucket; persist `institution_reports` rows without silently overwriting finalized reports; add report history view/download.
 - **Completion Criteria:** Traceable snapshots and immutable finalized report records.

@@ -67,9 +67,9 @@
 - [x] Implement loading, empty, and error states (`VERIFIED` live)
 
 ## 9. Storage, Attachments & PDF Reports
-- [x] Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) + policies (`IMPLEMENTED` — live SQL apply pending)
-- [x] Upload/signed-URL preview/delete for institution assets & activity bills (`IMPLEMENTED` — live upload test pending)
-- [ ] Generate PDFs from verified DB snapshots + upload to `reports` + `institution_reports` history (`NOT STARTED`)
+- [x] Private Storage buckets (`institution-assets`, `activity-evidence`, `reports`) + policies (`VERIFIED` live)
+- [x] Upload/signed-URL preview/delete for institution assets & activity bills (`VERIFIED` live)
+- [x] Generate PDFs from verified DB snapshots + upload to `reports` + `institution_reports` history (`IMPLEMENTED` — live archive test pending)
 
 ## 10. Cleanup & Final Verification
 - [ ] Remove simulated cloud sync, fake ESG audit delay, and hardcoded sample defaults (`NOT STARTED`)

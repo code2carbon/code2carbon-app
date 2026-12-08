@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../institutions/providers/workspace_provider.dart';
+import '../../reports/screens/report_history_screen.dart';
 import '../models/calculation_snapshot_model.dart';
 import '../providers/calculation_snapshot_provider.dart';
 import '../providers/energy_provider.dart';
@@ -610,6 +611,24 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                       ),
                     ),
                   ),
+                  if (hasWorkspace) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ReportHistoryScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.history_rounded, size: 18),
+                        label: const Text('View Archived Report History'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -122,15 +122,20 @@ lib/
       screens/net_zero_planner_screen.dart # Uses hardcoded 82.5 tCO2e baseline
       widgets/                       # Forecast KPIs, initiative cards, trajectory chart
     reports/
-      screens/pdf_preview_screen.dart
-      services/pdf_report_generator.dart # Local A4 PDF generation from CalculatorEngine
+      models/institution_report_model.dart   # Versioned report archive model (`institution_reports`)
+      providers/report_provider.dart         # Snapshot-backed PDF generation, archiving, finalize, delete
+      repositories/report_repository.dart    # Private `reports` bucket + `institution_reports` queries
+      screens/
+        pdf_preview_screen.dart              # Snapshot-backed PDF preview + Save Draft / Finalize actions
+        report_history_screen.dart           # Archived PDF versions, signed-URL download & immutability controls
+      services/pdf_report_generator.dart     # Accredited A4 PDF generation from CalculationSnapshot (and guest preview)
     splash/
       screens/splash_screen.dart
 ```
 
 **Target layers not yet implemented:**
 - `core/utils/`
-- `repositories/` and `providers/` in planner and reports features
+- `repositories/` and `providers/` in planner feature
 
 ---
 
@@ -153,7 +158,8 @@ lib/
   - `202612080010_phase6_waste_activities.sql`: Adds Table #14 (`waste_activities`) for recycled waste offsets (`material_key`, `monthly_recycled_kg`), indexes, integrity triggers, grants, and module-level RLS policies (`waste`).
   - `202612080011_phase7_emission_factors_and_snapshots.sql`: Adds Table #15 (`emission_factors` seeded with `v1.0.0` coefficients), Table #16 (`calculation_snapshots`), and `SECURITY DEFINER` `recompute_calculation_snapshot(...)` RPC (`calc-v1.0.0`).
   - `202612080012_phase9_storage_and_attachments.sql`: Creates 3 private Storage buckets (`institution-assets`, `activity-evidence`, `reports`), `try_storage_institution_id()` helper, Storage object RLS policies, and Table #17 (`institution_attachments`).
-- **Not Yet Implemented:** Report history table (`institution_reports` #18) and archive flow (Phase 10).
+  - `202612080013_phase10_institution_reports.sql`: Adds Table #18 (`institution_reports`) with `validate_institution_report_rules()` trigger enforcing monotonic version numbering, snapshot traceability, immutable finalized reports, and module-level RLS policies (`reports`).
+- **Schema Complete:** All 18 relational tables and 3 private Storage buckets are implemented.
 
 ---
 
@@ -170,8 +176,6 @@ lib/
 4. **Dashboard & Planner Flow (Hardcoded):**
    - `DashboardScreen` initializes `_data = DashboardDataModel.defaultData` (824.0 t gross, 712.5 t net) and does not read `CalculatorEngine` or a database.
    - `NetZeroPlannerScreen` defaults `currentBaselineTons` to `82.5`.
-5. **Report Flow (Local Only):**
-   - `PdfPreviewScreen` passes the `CalculatorEngine()` singleton to `PdfReportGenerator.generateAccreditedReport(engine)` and previews/shares via `printing`.
-   - `FinalSummaryTab._syncToCloudAndGenerateAiInsights()` simulates sync with a `1200ms` delay and displays a hardcoded string.
+5. **Report Flow (Phase 10):** `PdfReportGenerator.generateFromWorkspaceSnapshot(...)` builds accredited A4 PDFs from real Supabase records & Phase 7 `CalculationSnapshot`. `ReportProvider` archives drafts or finalized versions to the private `reports` Storage bucket + `public.institution_reports` (monotonic versions; finalized rows immutable). `ReportHistoryScreen` lists archived versions with signed-URL download and draft finalize/delete controls. Guest preview retains `generateAccreditedReport(engine)`.
 6. **Storage Structure (Phase 9):** Private buckets `institution-assets`, `activity-evidence`, and `reports` enforce `{institution_id}/...` tenant path RLS. `AttachmentProvider` uploads binary files via `FilePicker` / `ImagePicker`, records metadata in `public.institution_attachments`, opens files using short-lived Signed URLs, and deletes both DB rows and Storage objects cleanly.
 

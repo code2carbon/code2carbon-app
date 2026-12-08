@@ -333,4 +333,22 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 9 files).
 - `flutter test`: Executed — 75/75 passed (`test/attachments_test.dart` 4/4, plus all 71 prior tests).
-- Live Supabase Storage bucket upload, signed-URL preview, delete & cross-institution RLS test: **Pending SQL migration apply & manual verification**.
+- Live Supabase Storage bucket upload, signed-URL preview, delete & cross-institution RLS test: **Verified live by user**.
+
+## [Phase 10] — Snapshot-Backed PDF Reports & Immutable Report Archive (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080013_phase10_institution_reports.sql`: Table #18 (`institution_reports`), `validate_institution_report_rules()` trigger enforcing monotonic per-period version numbering, snapshot linkage, and immutable finalized report protection (`UPDATE`/`DELETE` blocked on `status = 'finalized'`), plus module-level RLS (`reports`).
+- `lib/features/reports/models/institution_report_model.dart`, `repositories/report_repository.dart`, `providers/report_provider.dart`, and `screens/report_history_screen.dart`.
+- `test/reports_test.dart` (4 unit & widget tests for `InstitutionReport` parsing/paths, `PdfReportGenerator.generateFromWorkspaceSnapshot` valid PDF output, finalized report immutability guards, and `ReportHistoryScreen`).
+
+### Changed
+- `lib/features/reports/services/pdf_report_generator.dart`: Added `generateFromWorkspaceSnapshot(...)` using real Supabase `Institution`, `ReportingPeriod`, `CalculationSnapshot`, and activity providers while preserving guest preview mode; upgraded into a multi-page institutional report embedding optional `AttachmentKind.logo` bytes, executive profile/boundary metadata, GHG Scope breakdown, monthly series table, itemized 8-category emission/offset ledgers, and methodological disclosures.
+- `lib/features/attachments/repositories/attachment_repository.dart` & `attachment_provider.dart`: Added `downloadBytes(...)` and `downloadAttachmentBytes(...)` to fetch private `institution-assets` logos directly for PDF generation.
+- `lib/features/reports/providers/report_provider.dart`, `screens/pdf_preview_screen.dart`, `screens/report_history_screen.dart`: Fixed `ReportProvider.load()` workspace fallback after hot reload/navigation, added `forceRefresh: true` on `ReportHistoryScreen` init, surfaced visible `_archiveError` banners + `View History` snackbar action in `PdfPreviewScreen`, and used `LaunchMode.platformDefault` on Web for signed-URL downloads.
+- `lib/features/calculator/widgets/final_summary_tab.dart` & `lib/app/main_navigation_shell.dart`: Added **Report Archive & History** navigation and `ReportProvider` workspace sync.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 2 pre-existing `unused_import` warnings in `home_screen.dart` and `splash_screen.dart` (0 issues in Phase 10 files).
+- `flutter test`: Executed — 79/79 passed (`test/reports_test.dart` 4/4 including logo-embedded multi-page PDF & all 8 itemized ledger tables, plus all 75 prior tests).
+- Live Supabase PDF archive, version immutability, Report History reload, and signed-URL download test: **Pending SQL migration verification & manual live verification**.

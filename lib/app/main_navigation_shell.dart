@@ -26,7 +26,9 @@ import '../features/institutions/widgets/workspace_switcher_sheet.dart';
 import '../features/members/models/member_models.dart';
 import '../features/members/screens/team_management_screen.dart';
 import '../features/planner/screens/net_zero_planner_screen.dart';
+import '../features/reports/providers/report_provider.dart';
 import '../features/reports/screens/pdf_preview_screen.dart';
+import '../features/reports/screens/report_history_screen.dart';
 import '../shared/widgets/custom_app_bar.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_typography.dart';
@@ -77,6 +79,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     CalculationSnapshotProvider().syncWithWorkspace(_workspaceProvider);
     DashboardProvider().syncWithWorkspace(_workspaceProvider);
     AttachmentProvider().syncWithWorkspace(_workspaceProvider);
+    ReportProvider().syncWithWorkspace(_workspaceProvider);
     final deactivated = _workspaceProvider.deactivationMessage;
     if (deactivated != null) {
       _workspaceProvider.clearDeactivationMessage();
@@ -159,6 +162,26 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       context,
       MaterialPageRoute(
         builder: (context) => const TeamManagementScreen(),
+      ),
+    );
+  }
+
+  void _openReportHistory() {
+    if (_workspaceProvider.hasActiveWorkspace &&
+        !_workspaceProvider.canView(AppModule.reports)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your role does not allow viewing reports.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ReportHistoryScreen(),
       ),
     );
   }
@@ -554,6 +577,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       _openPdfPreview();
                     },
                   ),
+                  if (_authProvider.isLoggedIn &&
+                      _workspaceProvider.hasActiveWorkspace &&
+                      _workspaceProvider.canView(AppModule.reports))
+                    _DrawerActionItem(
+                      icon: Icons.history_rounded,
+                      iconColor: AppColors.primaryDark,
+                      title: 'Report Archive & History',
+                      badge: 'Archive',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _openReportHistory();
+                      },
+                    ),
                 ],
               ),
             ),
