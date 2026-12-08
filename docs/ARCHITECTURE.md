@@ -45,18 +45,21 @@ lib/
     calculator/
       models/
         institution_profile.dart
-        ledger_models.dart           # Legacy in-memory models (LPG..Waste + guest preview)
+        ledger_models.dart           # Legacy in-memory models (Paper..Waste + guest preview)
         energy_activity_model.dart   # Phase 6 DB-backed EnergyActivity & EnergyActivityInput
         generator_activity_model.dart # Phase 6 DB-backed GeneratorActivity & GeneratorActivityInput
+        lpg_activity_model.dart      # Phase 6 DB-backed LpgActivity & LpgActivityInput
         vehicle_activity_model.dart  # Phase 5 DB-backed VehicleActivity & VehicleActivityInput
       providers/
         energy_provider.dart         # Workspace-scoped EnergyProvider (Supabase CRUD)
         generator_provider.dart      # Workspace-scoped GeneratorProvider (Supabase CRUD)
+        lpg_provider.dart            # Workspace-scoped LpgProvider (Supabase CRUD)
         vehicle_provider.dart        # Workspace-scoped VehicleProvider (Supabase CRUD)
       repositories/
         activity_repository_base.dart # Reusable period-scoped Supabase CRUD & error mapper
         energy_repository.dart        # `energy_activities` queries
         generator_repository.dart     # `generator_activities` queries
+        lpg_repository.dart           # `lpg_activities` queries
         vehicle_repository.dart       # `vehicle_activities` queries
       screens/calculator_screen.dart
       services/
@@ -119,7 +122,8 @@ lib/
   - `202612080003_phase5_activity_integrity_and_vehicles.sql`: Adds reusable `validate_activity_period_and_audit()` trigger function and Table #7 (`vehicle_activities`) with indexes, integrity triggers, grants, and module-level RLS policies.
   - `202612080004_phase6_energy_activities.sql`: Adds Table #8 (`energy_activities`) excluding `diesel-generator`, with indexes, integrity triggers, grants, and module-level RLS policies.
   - `202612080005_phase6_generator_activities.sql`: Adds Table #9 (`generator_activities`), with indexes, integrity triggers, grants, and module-level RLS policies (`generators`).
-- **Not Yet Implemented:** Activity tables (10–14), calculation/report tables (15–18), Storage buckets/policies, and remaining activity repositories.
+  - `202612080006_phase6_lpg_activities.sql`: Adds Table #10 (`lpg_activities`) with 5 consistent kitchen location presets (`faculty-dining` included), indexes, integrity triggers, grants, and module-level RLS policies (`lpg`).
+- **Not Yet Implemented:** Activity tables (11–14), calculation/report tables (15–18), Storage buckets/policies, and remaining activity repositories.
 
 ---
 

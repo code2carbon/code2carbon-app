@@ -198,4 +198,20 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Generator files (7 pre-existing lints in unrelated files).
 - `flutter test`: Executed — 44/44 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase Generator CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase Generator CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 6 — Category 3/7: LPG] — LPG Dining & Kitchen CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080006_phase6_lpg_activities.sql`: Table #10 (`lpg_activities`) with location preset CHECK (`boys-hostel-mess`, `girls-hostel-mess`, `canteen`, `faculty-dining`, `other`), custom location check, indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'lpg'`).
+- `lib/features/calculator/models/lpg_activity_model.dart`, `lib/features/calculator/repositories/lpg_repository.dart`, `lib/features/calculator/providers/lpg_provider.dart`.
+- `test/lpg_activity_test.dart` (4 unit & widget tests for JSON parsing & single-factor emission math, payload normalization & custom location handling, workspace guards, and `LpgLedgerWidget` UI).
+
+### Changed
+- `lib/features/calculator/widgets/lpg_ledger_widget.dart`: Connected directly to `LpgProvider` & Supabase when in an active workspace (preserving guest preview mode), fixed single-factor Scope 1 calculation (`totalLpgKg * 2.988`) & preset mismatch (`faculty-dining`), added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states, and cleaned `unnecessary_underscores`.
+- `lib/app/main_navigation_shell.dart`: Synced `LpgProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 LPG files (6 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 48/48 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase LPG CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
