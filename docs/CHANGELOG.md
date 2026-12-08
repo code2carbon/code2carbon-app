@@ -214,4 +214,20 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 LPG files (6 pre-existing lints in unrelated files).
 - `flutter test`: Executed — 48/48 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
-- Live Supabase LPG CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
+- Live Supabase LPG CRUD & multi-user isolation test: **Verified live by user**.
+
+## [Phase 6 — Category 4/7: Paper] — Department Paper & Headcount CRUD (2026-12-08)
+
+### Added
+- `supabase/migrations/202612080007_phase6_paper_activities.sql`: Table #11 (`paper_activities`) with non-empty `department_name`, non-negative `ream_count`, positive `ream_weight_kg`, indexes, `validate_activity_period_and_audit()` integrity trigger, grants, and module-level RLS policies (`'paper'`).
+- `lib/features/calculator/models/paper_activity_model.dart`, `lib/features/calculator/repositories/paper_repository.dart`, `lib/features/calculator/providers/paper_provider.dart`.
+- `test/paper_activity_test.dart` (4 unit & widget tests for JSON parsing & student baseline math, payload normalization, workspace guards, and `PaperLedgerWidget` UI).
+
+### Changed
+- `lib/features/calculator/widgets/paper_ledger_widget.dart`: Connected directly to `PaperProvider` & Supabase when in an active workspace (preserving guest preview mode), synced Student Headcount Baseline with `WorkspaceProvider.activeInstitution?.studentCount` with double-counting prevention hint, added Add/Edit form modal + Delete confirmation + Refresh + loading/error/empty states, and cleaned `unnecessary_underscores`.
+- `lib/app/main_navigation_shell.dart`: Synced `PaperProvider` with `WorkspaceProvider` changes/sign-out.
+
+### Testing
+- `flutter analyze`: Executed — 0 errors, 0 issues in Phase 6 Paper files (5 pre-existing lints in unrelated files).
+- `flutter test`: Executed — 52/52 passed (`test/auth_test.dart` 7/7, `test/institution_test.dart` 5/5, `test/members_test.dart` 4/4, `test/vehicle_activity_test.dart` 5/5, `test/energy_activity_test.dart` 4/4, `test/generator_activity_test.dart` 4/4, `test/lpg_activity_test.dart` 4/4, `test/paper_activity_test.dart` 4/4, `test/widget_test.dart` 15/15).
+- Live Supabase Paper CRUD & multi-user isolation test: **Pending SQL migration apply & manual device verification**.
