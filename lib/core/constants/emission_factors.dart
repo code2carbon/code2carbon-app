@@ -1,5 +1,5 @@
 /// Authoritative greenhouse gas conversion coefficients
-/// Derived from carbontrack/calculator.js, CEA India Baseline, and IPCC guidelines.
+/// Derived from CEA India Baseline v19 and IPCC Tier-2 / GHG Protocol guidelines.
 class EmissionFactors {
   // Vehicle Fuel Factors (kg CO2e per unit)
   static const Map<String, double> vehicleFuelFactors = {

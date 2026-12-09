@@ -82,14 +82,14 @@ This roadmap tracks all phases of converting `mobile_app/` into a production-rea
 - **Testing Requirements:** Generate, verify numbers against DB snapshot, upload, history download, access control.
 
 ## Phase 11: Remove Simulated and Local-Only Implementations
-- **Status:** `IMPLEMENTED` *(0 `flutter analyze` issues; 82/82 automated tests passing; live verification ready)*
+- **Status:** `VERIFIED` *(Verified live; 0 `flutter analyze` issues; 83/83 automated tests passing)*
 - **Dependencies:** Phase 10
 - **Description:** Project-wide audit and removal of remaining fake auth, simulated cloud sync, in-memory `CalculatorEngine` defaults, hardcoded baselines (`82.5`), fake audit delays, and conflicting models. Preserve legitimate local preferences.
 - **Completion Criteria:** Supabase confirmed as single source of truth across all screens.
 - **Testing Requirements:** Full regression suite + persistence after restart.
 
 ## Phase 12: Final Testing and Production Readiness
-- **Status:** `NOT STARTED`
+- **Status:** `VERIFIED` *(0 `flutter analyze` issues, 83/83 tests passing across 17 suites, clean `flutter build web` release build, security & deployment checklist documented in `docs/VERIFICATION_AND_DEPLOYMENT.md`)*
 - **Dependencies:** Phase 11
 - **Description:** End-to-end verification across Auth, Institutions, Permissions, Activities, Calculations, Dashboard, Reports, Security/RLS, `flutter analyze` (0 issues), `flutter test`, and performance.
 - **Completion Criteria:** All executed tests pass with security and deployment checklist documented.

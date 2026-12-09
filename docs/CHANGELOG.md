@@ -370,3 +370,18 @@ All notable changes in `mobile_app/` are documented per phase.
 ### Testing
 - `flutter analyze`: Executed — **0 issues found** (0 errors, 0 warnings, 0 infos).
 - `flutter test`: Executed — **83/83 passed** (`test/phase11_real_truth_test.dart` 4/4, plus all 79 prior tests).
+- Live Planner, Profile edit/switch, ESG readiness & CSV verification: **Approved to advance to Phase 12**.
+
+## [Phase 12] — Final Testing & Production Readiness (2026-12-09)
+
+### Added
+- `docs/VERIFICATION_AND_DEPLOYMENT.md`: Complete automated test report (17 suites / 83 cases), 16-migration Supabase schema & Storage inventory, security/RLS audit checklist, and production `--dart-define` & Auth Redirect URL deployment steps.
+
+### Changed
+- `lib/core/constants/emission_factors.dart` & `test/widget_test.dart`: Removed the last external-folder comments referencing `carbontrack/`.
+- `docs/DEVELOPMENT_ROADMAP.md`, `docs/PROJECT_STATUS.md`, `docs/TASK_TRACKER.md`, `docs/CHANGELOG.md`: Marked Phases 11 & 12 `VERIFIED` and synchronized all completion statuses.
+
+### Testing
+- `flutter analyze`: Executed — **0 issues found** (`26.5s`).
+- `flutter test`: Executed — **83/83 passed** (`29s` across all 17 test files).
+- `flutter build web`: Executed — **`√ Built build\web`** (`129.1s`, exit code `0`, Wasm dry-run succeeded).

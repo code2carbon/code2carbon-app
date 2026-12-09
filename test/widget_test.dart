@@ -468,7 +468,7 @@ void main() {
     expect(csv.contains('Per Capita Intensity (tCO2e/person)'), isTrue);
     expect(csv.contains('Spatial Intensity (kgCO2e/m2)'), isTrue);
 
-    // Verify peer benchmarks matching website carbontrack/script.js lines 131-136
+    // Verify institutional & sector peer benchmark reference values
     expect(ApiConstants.peerBenchmarks['tech-office']?.value, equals(35.00));
     expect(ApiConstants.peerBenchmarks['university']?.value, equals(120.00));
     expect(ApiConstants.peerBenchmarks['manufacturing']?.value, equals(450.00));

@@ -19,8 +19,8 @@
 - [x] `institution_member_permissions` table (`VERIFIED`)
 - [x] `reporting_periods` table + non-overlapping date-range trigger (`VERIFIED`)
 - [x] `SECURITY DEFINER` RLS helper functions (`is_active_member`, `has_role`, `shares_active_institution`, `can_access_module`, `can_manage_member_permissions`) (`VERIFIED`)
-- [ ] Activity tables 7–14 (`vehicle`, `energy`, `generator`, `lpg`, `paper`, `solar`, `tree`, `waste`) (`NOT STARTED`)
-- [ ] Calculation & reporting tables 15–18 (`emission_factors`, `calculation_snapshots`, `institution_reports`, `institution_attachments`) (`NOT STARTED`)
+- [x] Activity tables 7–14 (`vehicle`, `energy`, `generator`, `lpg`, `paper`, `solar`, `tree`, `waste`) (`VERIFIED` live)
+- [x] Calculation & reporting tables 15–18 (`emission_factors`, `calculation_snapshots`, `institution_reports`, `institution_attachments`) (`VERIFIED` live)
 
 ## 3. Authentication
 - [x] Real email + password registration & login via Supabase Auth (`VERIFIED` live)
@@ -63,7 +63,7 @@
 
 ## 8. Dashboard & Net-Zero Planner
 - [x] Replace `DashboardDataModel.defaultData` with DB-backed institution/period metrics (`VERIFIED` live)
-- [x] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`IMPLEMENTED` — Phase 11)
+- [x] Connect `NetZeroPlannerScreen` baseline to real institution footprint (`VERIFIED`)
 - [x] Implement loading, empty, and error states (`VERIFIED` live)
 
 ## 9. Storage, Attachments & PDF Reports
@@ -72,8 +72,8 @@
 - [x] Generate PDFs from verified DB snapshots + upload to `reports` + `institution_reports` history (`VERIFIED` live)
 
 ## 10. Cleanup & Final Verification
-- [x] Remove simulated cloud sync, fake ESG audit delay, and hardcoded sample defaults (`IMPLEMENTED` — Phase 11)
+- [x] Remove simulated cloud sync, fake ESG audit delay, and hardcoded sample defaults (`VERIFIED`)
 - [x] Clean up all pre-existing `flutter analyze` issues (`VERIFIED` — 0 issues)
-- [ ] Remove leftover external-folder comments (`carbontrack/...`) (`IN PROGRESS` / Phase 12 sweep)
-- [ ] Execute full Phase 12 verification suite (`NOT STARTED`)
+- [x] Remove leftover external-folder comments (`carbontrack/...`) (`VERIFIED`)
+- [x] Execute full Phase 12 verification suite & publish `docs/VERIFICATION_AND_DEPLOYMENT.md` (`VERIFIED`)
 
