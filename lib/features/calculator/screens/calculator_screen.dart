@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../providers/calculation_snapshot_provider.dart';
@@ -61,11 +63,16 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _selectedCategoryIndex = index;
     });
     if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        0,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
+      final disableMotion = MediaQuery.disableAnimationsOf(context);
+      if (disableMotion) {
+        _scrollController.jumpTo(0);
+      } else {
+        _scrollController.animateTo(
+          0,
+          duration: AppDurations.transition,
+          curve: Curves.easeOut,
+        );
+      }
     }
   }
 
@@ -133,6 +140,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     final workspace = WorkspaceProvider();
+    final disableMotion = MediaQuery.disableAnimationsOf(context);
+
     return ListenableBuilder(
       listenable: workspace,
       builder: (context, _) {
@@ -195,38 +204,34 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             activeContent = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
+                AppCard(
+                  backgroundColor: const Color(0xFFFFFBEB),
+                  borderColor: AppColors.warning.withValues(alpha: 0.45),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.sm,
                   ),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.lock_outline_rounded,
-                        size: 17,
+                        size: 18,
                         color: Color(0xFFB45309),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
                           'Read-only access for $sectionLabel (${(workspace.activeRole ?? 'viewer').toUpperCase()}).',
-                          style: const TextStyle(
-                            fontSize: 12,
+                          style: AppTypography.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF92400E),
+                            color: const Color(0xFF92400E),
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: AppSpacing.sm),
                 ExcludeFocus(
                   child: AbsorbPointer(
                     child: Opacity(
@@ -244,58 +249,67 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           backgroundColor: AppColors.lightBg,
           body: Column(
             children: [
-              // Elegant, eye-friendly pill category nav
+              // Horizontal category strip on clean white header with green active pill
               Container(
-                color: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                color: AppColors.cardBg,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: Row(
                     children: List.generate(_categories.length, (index) {
                       final cat = _categories[index];
                       final isSelected = _selectedCategoryIndex == index;
                       return Padding(
-                        padding: const EdgeInsets.only(right: 6.0),
-                        child: InkWell(
-                          onTap: () => _onCategorySelected(index),
-                          borderRadius: BorderRadius.circular(20),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? const Color(0xFF0F172A)
-                                  : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  cat.icon,
-                                  size: 14,
+                        padding: const EdgeInsets.only(right: AppSpacing.xs),
+                        child: Material(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          child: InkWell(
+                            onTap: () => _onCategorySelected(index),
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
+                            child: AnimatedContainer(
+                              duration: disableMotion
+                                  ? Duration.zero
+                                  : AppDurations.feedback,
+                              constraints: const BoxConstraints(minHeight: 38),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm + 2,
+                                vertical: AppSpacing.xs,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.xl),
+                                border: Border.all(
                                   color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF64748B),
+                                      ? AppColors.primary
+                                      : AppColors.borderSubtle,
                                 ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  cat.label,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    cat.icon,
+                                    size: 16,
                                     color: isSelected
                                         ? Colors.white
-                                        : const Color(0xFF475569),
+                                        : AppColors.textSecondary,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: AppSpacing.xs - 2),
+                                  Text(
+                                    cat.label,
+                                    style: AppTypography.labelMedium.copyWith(
+                                      fontSize: 12.5,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -305,15 +319,23 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 ),
               ),
 
-              // Thin divider
-              Container(height: 1, color: AppColors.borderDivider),
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColors.borderDivider,
+              ),
 
               // Scrollable active content
               Expanded(
                 child: SingleChildScrollView(
                   controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                  child: activeContent,
+                  padding: AppSpacing.screenPadding,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: activeContent,
+                    ),
+                  ),
                 ),
               ),
 
@@ -341,45 +363,33 @@ class _RestrictedModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            width: 56,
+            height: 56,
             decoration: const BoxDecoration(
-              color: Color(0xFFFEF2F2),
+              color: Color(0xFFFDEDEC),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.lock_person_rounded,
               color: AppColors.error,
-              size: 32,
+              size: 28,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             '$moduleLabel Access Restricted',
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.dark,
-            ),
+            style: AppTypography.titleMedium,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xxs),
           Text(
             'Your current workspace role (${role.toUpperCase()}) or custom module permissions do not permit viewing $moduleLabel.',
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              height: 1.4,
-            ),
+            style: AppTypography.bodySmall,
             textAlign: TextAlign.center,
           ),
         ],

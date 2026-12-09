@@ -1,9 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../attachments/models/attachment_model.dart';
 import '../../attachments/widgets/record_attachments_sheet.dart';
 import '../../institutions/providers/workspace_provider.dart';
@@ -61,10 +62,8 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
   }
 
   Future<void> _openFormSheet({EnergyActivity? existing}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    await AppBottomSheet.show<void>(
+      context,
       builder: (_) => _EnergyActivityFormSheet(
         existing: existing,
         workspace: _workspace,
@@ -74,40 +73,23 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
   }
 
   Future<void> _confirmDelete(EnergyActivity item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Energy Record?'),
-        content: Text(
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: 'Delete Energy Record?',
+      message:
           'Delete meter "${item.meterNumber}" (${item.monthlyConsumptionKwh.toStringAsFixed(0)} kWh) for ${DateFormat('MMM yyyy').format(item.reportingMonth)}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final res = await _energyProvider.deleteEnergy(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Energy record deleted.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to delete record.');
+    }
   }
 
   @override
@@ -134,71 +116,40 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(
+        LedgerHeader(
+          icon: Icons.bolt_rounded,
+          title: 'Electricity & Energy',
+          subtitle: 'Scope 2 · CEA Factor: 0.792 kg/kWh',
+          accentColor: AppColors.scope2,
+          accentBackground: AppColors.scope2Light,
+          addLabel: 'Add Meter',
           onAdd: canCreate ? () => _openFormSheet() : null,
           onRefresh: _energyProvider.isLoading ? null : _energyProvider.load,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.md),
 
         if (!hasPeriod) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFDE68A)),
-            ),
-            child: const Text(
-              'No active reporting period is selected for this institution. Create or select a reporting period first.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          const LedgerNoticeBanner(
+            message:
+                'No active reporting period is selected for this institution. Create or select a reporting period first.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
         ],
 
         LedgerSummaryPill(
           label: 'Saved Energy Records (${items.length})',
           value: '${totalTons.toStringAsFixed(3)} tCO₂e / mo',
-          color: const Color(0xFF2563EB),
+          color: AppColors.scope2,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
 
         if (_energyProvider.isLoading && items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const AppStateView.loading(title: 'Loading energy meters...')
         else if (_energyProvider.errorMessage != null && items.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFECACA)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  _energyProvider.errorMessage!,
-                  style: const TextStyle(
-                    color: Color(0xFF991B1B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _energyProvider.load,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ),
+          LedgerNoticeBanner(
+            message: _energyProvider.errorMessage!,
+            isError: true,
+            onRetry: _energyProvider.load,
           )
         else if (items.isEmpty)
           LedgerEmptyState(
@@ -213,7 +164,7 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final item = items[index];
               return _PersistedEnergyCard(
@@ -225,11 +176,11 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
             },
           ),
           if (canCreate) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             LedgerAddMoreButton(
               onPressed: () => _openFormSheet(),
               label: 'Add Another Meter Entry',
-              color: const Color(0xFF0F172A),
+              color: AppColors.primary,
             ),
           ],
         ],
@@ -243,18 +194,26 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(onAdd: _addLegacyGuestRow),
-        const SizedBox(height: 14),
+        LedgerHeader(
+          icon: Icons.bolt_rounded,
+          title: 'Electricity & Energy',
+          subtitle: 'Scope 2 · CEA Factor: 0.792 kg/kWh',
+          accentColor: AppColors.scope2,
+          accentBackground: AppColors.scope2Light,
+          addLabel: 'Add Meter',
+          onAdd: _addLegacyGuestRow,
+        ),
+        const SizedBox(height: AppSpacing.md),
         LedgerSummaryPill(
           label: 'Purchased Power Scope 2 Total',
           value: '${totalTons.toStringAsFixed(2)} tCO₂e / yr',
-          color: const Color(0xFF2563EB),
+          color: AppColors.scope2,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         if (_engine.energyRows.isEmpty)
           LedgerEmptyState(
             icon: Icons.bolt_outlined,
-            message: 'No energy meters logged.',
+            message: 'No energy meters logged yet.',
             onAdd: _addLegacyGuestRow,
             buttonLabel: 'Add Meter',
           )
@@ -263,7 +222,7 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _engine.energyRows.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final row = _engine.energyRows[index];
               return _LegacyEnergyCard(
@@ -274,110 +233,14 @@ class _EnergyLedgerWidgetState extends State<EnergyLedgerWidget> {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           LedgerAddMoreButton(
             onPressed: _addLegacyGuestRow,
             label: 'Add Another Meter Entry',
-            color: const Color(0xFF0F172A),
+            color: AppColors.primary,
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildHeader({
-    VoidCallback? onAdd,
-    VoidCallback? onRefresh,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 360;
-
-        final addButton = onAdd == null
-            ? const SizedBox.shrink()
-            : FilledButton.icon(
-                onPressed: onAdd,
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  backgroundColor: const Color(0xFF0F172A),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: Text(
-                  'Add Meter',
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.bolt_rounded,
-                    color: Color(0xFF475569),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Electricity & Energy',
-                        style: AppTypography.titleMedium.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Scope 2 · CEA Factor: 0.792 kg/kWh',
-                        style: AppTypography.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                if (onRefresh != null)
-                  IconButton(
-                    tooltip: 'Refresh records',
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                    onPressed: onRefresh,
-                  ),
-                if (!isNarrow && onAdd != null) ...[
-                  const SizedBox(width: 4),
-                  addButton,
-                ],
-              ],
-            ),
-            if (isNarrow && onAdd != null) ...[
-              const SizedBox(height: 8),
-              addButton,
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -395,114 +258,143 @@ class _PersistedEnergyCard extends StatelessWidget {
     this.onDelete,
   });
 
+  static String _sourceLabel(String source) {
+    switch (source) {
+      case 'purchased-grid':
+        return 'Purchased Grid';
+      case 'coal-power':
+        return 'Coal / Thermal Power';
+      case 'natural-gas':
+        return 'Natural Gas / Co-Gen';
+      case 'solar-power':
+        return 'Purchased Solar';
+      case 'wind-power':
+        return 'Purchased Wind';
+      default:
+        return source;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final monthLabel = DateFormat('MMM yyyy').format(item.reportingMonth);
+    final isScope1 = item.scope == 'Scope 1';
+    final isOffset = item.scope != 'Scope 1' && item.scope != 'Scope 2';
+    final scopeColor = isScope1
+        ? AppColors.scope1
+        : (isOffset ? AppColors.offset : AppColors.scope2);
+    final scopeTone = isScope1
+        ? AppBadgeTone.warning
+        : (isOffset ? AppBadgeTone.success : AppBadgeTone.info);
+    final kwhFormatted = NumberFormat('#,##0.##').format(item.monthlyConsumptionKwh);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: '#$index · ${item.scope}',
+                tone: scopeTone,
               ),
-              child: Text(
-                'Meter #$index · ${item.scope}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
+              AppBadge(
+                label: monthLabel,
+                tone: AppBadgeTone.primary,
               ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppColors.secondaryLight,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                monthLabel,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.secondary,
-                ),
-              ),
-            ),
-            const Spacer(),
-            if (onEdit != null)
-              IconButton(
-                onPressed: onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: Color(0xFF475569),
-                ),
-                tooltip: 'Edit',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-            if (onDelete != null)
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: Color(0xFF94A3B8),
-                ),
-                tooltip: 'Delete',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '${item.meterNumber} • ${item.energySource}',
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.dark,
+            ],
+            onEdit: onEdit,
+            onDelete: onDelete,
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          'Monthly Consumption: ${item.monthlyConsumptionKwh.toStringAsFixed(1)} kWh',
-          style: AppTypography.bodySmall,
-        ),
-        if (item.notes.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            item.notes,
-            style: AppTypography.bodySmall.copyWith(
-              fontStyle: FontStyle.italic,
-              color: AppColors.textMuted,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.meterNumber,
+                      style: AppTypography.titleMedium.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_sourceLabel(item.energySource)} · $kwhFormatted kWh/mo',
+                      style: AppTypography.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item.monthlyTons.toStringAsFixed(3),
+                    style: AppTypography.displaySmall.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: scopeColor,
+                    ),
+                  ),
+                  Text(
+                    'tCO₂e/mo',
+                    style: AppTypography.meta.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (item.notes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.notes_rounded,
+                    size: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxs),
+                Expanded(
+                  child: Text(
+                    item.notes,
+                    style: AppTypography.meta.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ],
+          const SizedBox(height: AppSpacing.xs + 2),
+          Text(
+            'Calc: $kwhFormatted kWh × ${item.factor} kg/kWh',
+            style: AppTypography.meta.copyWith(color: AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          RecordAttachmentsButton(
+            title: '${item.meterNumber} ($monthLabel)',
+            module: AppModule.energy,
+            attachmentKind: AttachmentKind.energyBill,
+            relatedTable: 'energy_activities',
+            relatedRecordId: item.id,
+            reportingPeriodId: item.reportingPeriodId,
           ),
         ],
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${item.monthlyConsumptionKwh.toStringAsFixed(0)} kWh × ${item.factor}',
-          result: '${item.monthlyTons.toStringAsFixed(3)} tCO₂e/mo',
-          color: const Color(0xFF2563EB),
-        ),
-        const SizedBox(height: 8),
-        RecordAttachmentsButton(
-          title: '${item.meterNumber} (${DateFormat('MMM yyyy').format(item.reportingMonth)})',
-          module: AppModule.energy,
-          attachmentKind: AttachmentKind.energyBill,
-          relatedTable: 'energy_activities',
-          relatedRecordId: item.id,
-          reportingPeriodId: item.reportingPeriodId,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -533,12 +425,6 @@ class _EnergyActivityFormSheetState extends State<_EnergyActivityFormSheet> {
   late DateTime _selectedMonth;
   bool _isSaving = false;
   String? _errorText;
-
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
 
   @override
   void initState() {
@@ -615,13 +501,7 @@ class _EnergyActivityFormSheetState extends State<_EnergyActivityFormSheet> {
     }
 
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Saved.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackBar.success(context, res.message ?? 'Energy record saved.');
   }
 
   @override
@@ -629,177 +509,109 @@ class _EnergyActivityFormSheetState extends State<_EnergyActivityFormSheet> {
     final isEdit = widget.existing != null;
     final monthFmt = DateFormat('MMMM yyyy');
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        left: 20,
-        right: 20,
-        top: 14,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
+    return AppBottomSheet(
+      title: isEdit ? 'Edit Energy Meter' : 'Add Energy Meter',
+      subtitle: 'Diesel generators are tracked separately under Generators',
+      child: Form(
+        key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
+            if (_errorText != null) ...[
+              LedgerNoticeBanner(message: _errorText!, isError: true),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            AppDropdownField<String>(
+              label: 'Energy Source Type',
+              value: _energySource,
+              requiredField: true,
+              items: const [
+                DropdownMenuItem(
+                  value: 'purchased-grid',
+                  child: Text('Purchased Grid Power (Scope 2)'),
                 ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isEdit ? 'Edit Energy Meter' : 'Add Energy Meter',
-                    style: AppTypography.titleMedium,
-                  ),
+                DropdownMenuItem(
+                  value: 'coal-power',
+                  child: Text('Coal / Thermal Power (Scope 2)'),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
+                DropdownMenuItem(
+                  value: 'natural-gas',
+                  child: Text('Natural Gas / Co-Gen (Scope 1)'),
+                ),
+                DropdownMenuItem(
+                  value: 'solar-power',
+                  child: Text('Purchased Solar Power (0 kg/kWh)'),
+                ),
+                DropdownMenuItem(
+                  value: 'wind-power',
+                  child: Text('Purchased Wind Power (0 kg/kWh)'),
                 ),
               ],
+              onChanged: (val) {
+                if (val != null) setState(() => _energySource = val);
+              },
             ),
-            Text(
-              'Note: Diesel generators are tracked separately under Generators.',
-              style: AppTypography.bodySmall.copyWith(fontSize: 11.5),
+            const SizedBox(height: AppSpacing.sm),
+            AppDropdownField<DateTime>(
+              label: 'Reporting Month',
+              value: _selectedMonth,
+              requiredField: true,
+              items: _availableMonths
+                  .map(
+                    (m) => DropdownMenuItem<DateTime>(
+                      value: m,
+                      child: Text(monthFmt.format(m)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedMonth = val);
+              },
             ),
-            if (_errorText != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Text(
-                  _errorText!,
-                  style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: _energySource,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Energy Source Type'),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'purchased-grid',
-                        child: Text('Purchased Grid Power (Scope 2)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'coal-power',
-                        child: Text('Coal / Thermal Power (Scope 2)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'natural-gas',
-                        child: Text('Natural Gas / Co-Gen (Scope 1)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'solar-power',
-                        child: Text('Purchased Solar Power (0 kg/kWh)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'wind-power',
-                        child: Text('Purchased Wind Power (0 kg/kWh)'),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _energySource = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<DateTime>(
-                    value: _selectedMonth,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Reporting Month'),
-                    items: _availableMonths
-                        .map(
-                          (m) => DropdownMenuItem<DateTime>(
-                            value: m,
-                            child: Text(monthFmt.format(m)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedMonth = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _meterCtrl,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Meter Number / Name *'),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'Meter number or name is required';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _kwhCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Monthly Consumption (kWh)'),
-                    validator: (v) =>
-                        ActivityValidators.validateNonNegativeDouble(
-                      v,
-                      label: 'Monthly kWh',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _notesCtrl,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Notes (Optional)'),
-                  ),
-                ],
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _meterCtrl,
+              label: 'Meter Number / Name',
+              hintText: 'e.g. Main Campus Substation',
+              requiredField: true,
+              textInputAction: TextInputAction.next,
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) {
+                  return 'Meter number or name is required';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _kwhCtrl,
+              label: 'Monthly Consumption (kWh)',
+              hintText: 'e.g. 12500',
+              requiredField: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              validator: (v) => ActivityValidators.validateNonNegativeDouble(
+                v,
+                label: 'Monthly kWh',
               ),
             ),
-            const SizedBox(height: 18),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(
-                      isEdit ? 'Update Energy Record' : 'Save Energy Record',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _notesCtrl,
+              label: 'Notes (Optional)',
+              hintText: 'Tariff category, building wing, or billing note',
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_isSaving) _save();
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.primary(
+              label: isEdit ? 'Update Energy Record' : 'Save Energy Record',
+              icon: isEdit ? Icons.check_rounded : Icons.save_outlined,
+              isLoading: _isSaving,
+              onPressed: _save,
             ),
           ],
         ),
@@ -840,190 +652,189 @@ class _LegacyEnergyCardState extends State<_LegacyEnergyCard> {
     }
   }
 
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
-
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    final hasFile = widget.row.billFileName != null;
+
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: 'Meter #${widget.index}',
+                tone: AppBadgeTone.info,
               ),
-              child: Text(
-                'Meter #${widget.index}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
+            ],
+            onDelete: widget.onDelete,
+          ),
+          AppDropdownField<String>(
+            label: 'Energy Source Type',
+            value: const [
+              'purchased-grid',
+              'natural-gas',
+              'coal-power',
+              'solar-power',
+              'wind-power',
+            ].contains(widget.row.type)
+                ? widget.row.type
+                : 'purchased-grid',
+            items: const [
+              DropdownMenuItem(
+                value: 'purchased-grid',
+                child: Text('Purchased Grid Power (Scope 2)'),
               ),
-            ),
-            const Spacer(),
-            IconButton(
-              onPressed: widget.onDelete,
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 18,
-                color: Color(0xFF94A3B8),
+              DropdownMenuItem(
+                value: 'natural-gas',
+                child: Text('Natural Gas / Co-Gen (Scope 1)'),
               ),
-              tooltip: 'Remove',
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(4),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          value: const [
-            'purchased-grid',
-            'natural-gas',
-            'coal-power',
-            'solar-power',
-            'wind-power',
-          ].contains(widget.row.type)
-              ? widget.row.type
-              : 'purchased-grid',
-          style: _fieldStyle,
-          decoration: buildLedgerInputDeco('Energy Source Type'),
-          items: const [
-            DropdownMenuItem(
-              value: 'purchased-grid',
-              child: Text('Purchased Grid Power (Scope 2)'),
-            ),
-            DropdownMenuItem(
-              value: 'natural-gas',
-              child: Text('Natural Gas / Co-Gen (Scope 1)'),
-            ),
-            DropdownMenuItem(
-              value: 'coal-power',
-              child: Text('Coal / Thermal Power (Scope 2)'),
-            ),
-            DropdownMenuItem(
-              value: 'solar-power',
-              child: Text('On-Site Solar Array (Offset / Zero)'),
-            ),
-            DropdownMenuItem(
-              value: 'wind-power',
-              child: Text('On-Site Wind Power (Offset / Zero)'),
-            ),
-          ],
-          onChanged: (val) {
-            if (val != null) {
-              widget.row.type = val;
-              widget.onChanged();
-            }
-          },
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
+              DropdownMenuItem(
+                value: 'coal-power',
+                child: Text('Coal / Thermal Power (Scope 2)'),
+              ),
+              DropdownMenuItem(
+                value: 'solar-power',
+                child: Text('On-Site Solar Array (Offset / Zero)'),
+              ),
+              DropdownMenuItem(
+                value: 'wind-power',
+                child: Text('On-Site Wind Power (Offset / Zero)'),
+              ),
+            ],
+            onChanged: (val) {
+              if (val != null) {
+                widget.row.type = val;
+                widget.onChanged();
+              }
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final sourceField = TextFormField(
                 initialValue: widget.row.source,
-                style: _fieldStyle,
-                decoration: buildLedgerInputDeco('Substation / Meter Name'),
+                style: AppTypography.inputField,
+                decoration:
+                    const InputDecoration(labelText: 'Substation / Meter Name'),
                 onChanged: (val) {
                   widget.row.source = val;
                   widget.onChanged();
                 },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
+              );
+              final kwhField = TextFormField(
                 initialValue: widget.row.monthlyKwh.toString(),
-                keyboardType: TextInputType.number,
-                style: _fieldStyle,
-                decoration: buildLedgerInputDeco('Monthly kWh'),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: AppTypography.inputField,
+                decoration: const InputDecoration(labelText: 'Monthly kWh'),
                 onChanged: (val) {
                   final parsed = double.tryParse(val) ?? 0;
                   widget.row.monthlyKwh = parsed < 0 ? 0 : parsed;
                   widget.onChanged();
                 },
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        InkWell(
-          onTap: _pickBill,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: widget.row.billFileName != null
-                  ? const Color(0xFFF0FDF4)
-                  : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: widget.row.billFileName != null
-                    ? const Color(0xFF86EFAC)
-                    : const Color(0xFFE2E8F0),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  widget.row.billFileName != null
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.receipt_long_outlined,
-                  size: 16,
-                  color: widget.row.billFileName != null
-                      ? const Color(0xFF15803D)
-                      : AppColors.textSecondary,
+              );
+
+              if (constraints.maxWidth < 310) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    sourceField,
+                    const SizedBox(height: AppSpacing.sm),
+                    kwhField,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: sourceField),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: kwhField),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Material(
+            color: hasFile ? AppColors.primaryLight : AppColors.lightBg,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: InkWell(
+              onTap: _pickBill,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs + 2,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.row.billFileName ?? 'Attach Electricity Bill (PDF/IMG)',
-                    style: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: widget.row.billFileName != null
-                          ? const Color(0xFF15803D)
-                          : AppColors.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(
+                    color: hasFile
+                        ? AppColors.primary.withValues(alpha: 0.45)
+                        : AppColors.borderSubtle,
                   ),
                 ),
-                if (widget.row.billFileName != null)
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        widget.row.billFileName = null;
-                        widget.row.billAttachmentPath = null;
-                      });
-                      widget.onChanged();
-                    },
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 15,
-                      color: Color(0xFFEF4444),
+                child: Row(
+                  children: [
+                    Icon(
+                      hasFile
+                          ? Icons.check_circle_rounded
+                          : Icons.receipt_long_outlined,
+                      size: 17,
+                      color:
+                          hasFile ? AppColors.primary : AppColors.textSecondary,
                     ),
-                  ),
-              ],
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        widget.row.billFileName ??
+                            'Attach Electricity Bill (PDF/IMG)',
+                        style: AppTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: hasFile
+                              ? AppColors.primaryDark
+                              : AppColors.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (hasFile)
+                      IconButton(
+                        tooltip: 'Remove attachment',
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 16,
+                          color: AppColors.error,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            widget.row.billFileName = null;
+                            widget.row.billAttachmentPath = null;
+                          });
+                          widget.onChanged();
+                        },
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${widget.row.monthlyKwh.toStringAsFixed(0)} kWh × ${widget.row.factor} × 12',
-          result: '${widget.row.annualTons.toStringAsFixed(3)} tCO₂e/yr',
-          color: const Color(0xFF2563EB),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.sm),
+          LedgerCalcBadge(
+            formula:
+                '${widget.row.monthlyKwh.toStringAsFixed(0)} kWh × ${widget.row.factor} × 12',
+            result: '${widget.row.annualTons.toStringAsFixed(3)} tCO₂e/yr',
+            color: AppColors.scope2,
+          ),
+        ],
+      ),
     );
   }
 }

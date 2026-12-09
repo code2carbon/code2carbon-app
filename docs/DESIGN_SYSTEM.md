@@ -46,4 +46,5 @@
 - **Inputs & Controls (`app_inputs.dart`):** `AppTextField`, `AppSearchField`, `AppDropdownField<T>`, `AppDatePickerField`, `AppSwitchTile`, `AppCheckboxTile`, `AppRadioTile<T>`
 - **Cards & Headings (`app_cards.dart`):** `AppCard`, `AppSummaryCard`, `AppSectionHeader`, `AppScreenHeader`
 - **Feedback & Overlays (`app_feedback.dart`):** `AppBadge`, `AppStateView` (`loading` / `empty` / `error`), `AppConfirmDialog`, `AppBottomSheet`, `AppSnackBar`
+- **Ledger Shared Components (`features/calculator/widgets/ledger_shared_widgets.dart`):** `LedgerRecordCard` (distinct `AppCard` per individual record with `12 px` vertical separation), `LedgerRecordHeaderRow` (single-line centered badges + compact Edit/Delete pills + divider), `LedgerHeader`, `LedgerNoticeBanner`, `LedgerSummaryPill`, `LedgerCalcBadge`, `LedgerEmptyState`, `LedgerAddMoreButton`
 

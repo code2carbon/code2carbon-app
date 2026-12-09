@@ -11,8 +11,10 @@
 | 4 | **Institution Onboarding** | `institution_onboarding_screen.dart` | `VERIFIED` | Restored Title Hero Card + open-canvas form, Required/Active-Cycle prioritized sections & app-wide readable floating labels (`88/88` tests) |
 | 5 | **Home Hub** | `home_screen.dart` + `home/widgets/*` | `VERIFIED` | Shared `HomeSectionHeader`, above-fold CTAs, reduced-motion Lottie + methodology, intrinsic-height card grids (`89/89` tests) |
 | 6 | **Dashboard + ESG Readiness Sheet** | `dashboard_screen.dart` + `dashboard/widgets/*` | `VERIFIED` | Hero KPI + compact KPI tiles preserved; outer section boxes removed for open hairline-divided analytics flow (`90/90` tests) |
-| 7 | **Calculator Shell, Docked Bar & Profile** | `calculator_screen.dart`, `docked_summary_bar.dart`, `institution_profile_card.dart` | `PENDING` | Next screen after approval |
-| 8a–8h | **Activity Ledgers (One at a Time)** | `vehicle` → `energy` → `generator` → `lpg` → `paper` → `solar` → `tree` → `waste` + `record_attachments_sheet.dart` | `PENDING` | — |
+| 7 | **Calculator Shell, Docked Bar & Profile** | `calculator_screen.dart`, `docked_summary_bar.dart`, `institution_profile_card.dart` | `VERIFIED` | Green active pill tabs + reduced-motion scroll, crisp `DockedSummaryBar`, open-canvas `InstitutionProfileCard` with global readable inputs & `360×640` test (`91/91` tests) |
+| 8a | **Vehicle Emissions Ledger (+ Ledger Card Standard)** | `ledger_shared_widgets.dart`, `vehicle_ledger_widget.dart` | `VERIFIED` | Added shared `LedgerRecordCard` (`AppCard` + `12 px` gap), `LedgerRecordHeaderRow`, `LedgerHeader`, `LedgerNoticeBanner`, readable form sheet & `360×640` test (`92/92` tests) |
+| 8b | **Energy Emissions Ledger** | `energy_ledger_widget.dart` | `VERIFIED` | Meter `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, Scope 2 emission spotlight, bill attachment bar, `AppBottomSheet` form & `360×640` test (`93/93` tests) |
+| 8c–8h | **Remaining Activity Ledgers (One at a Time)** | `generator` → `lpg` → `paper` → `solar` → `tree` → `waste` + `record_attachments_sheet.dart` | `PENDING` | Next screen: **8c — Generator Emissions Ledger** (`generator_ledger_widget.dart`) |
 | 9 | **Final Calculation Summary** | `final_summary_tab.dart` | `PENDING` | — |
 | 10 | **Net-Zero Planner** | `net_zero_planner_screen.dart` + `planner/widgets/*` | `PENDING` | — |
 | 11 | **Reports & History** | `pdf_preview_screen.dart`, `report_history_screen.dart` | `PENDING` | — |

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:code2carbon/app/theme/app_theme.dart';
 import 'package:code2carbon/features/auth/widgets/auth_modal_sheet.dart';
+import 'package:code2carbon/features/calculator/screens/calculator_screen.dart';
+import 'package:code2carbon/features/calculator/widgets/energy_ledger_widget.dart';
+import 'package:code2carbon/features/calculator/widgets/ledger_shared_widgets.dart';
+import 'package:code2carbon/features/calculator/widgets/vehicle_ledger_widget.dart';
 import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
 import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
@@ -291,6 +295,131 @@ void main() {
 
     expect(find.text('ESG Audit Readiness & Verification'), findsOneWidget);
     expect(find.text('Audit Readiness Checklist'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Screen 7 - CalculatorScreen, DockedSummaryBar & InstitutionProfileCard render cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: CalculatorScreen(onOpenPdfReport: () {}),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('INSTITUTIONAL PROFILE'), findsOneWidget);
+    expect(find.text('Campus & Spatial Baseline'), findsOneWidget);
+    expect(find.text('College Logo'), findsOneWidget);
+    expect(find.text('Campus Photo'), findsOneWidget);
+    expect(find.text('Layout Plan'), findsOneWidget);
+    expect(find.text('View Summary'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Screen 8a - VehicleLedgerWidget separates records inside LedgerRecordCard on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: VehicleLedgerWidget(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Vehicle Fleet & Commute'), findsOneWidget);
+    expect(find.text('Add Entry'), findsOneWidget);
+
+    final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
+    await tester.tap(find.text('Add Entry'));
+    await tester.pump();
+
+    expect(
+      tester.widgetList(find.byType(LedgerRecordCard)).length,
+      greaterThan(initialCards),
+    );
+    expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // Verify single-line vertical alignment between badges & Edit/Delete icons.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: LedgerRecordCard(
+              child: LedgerRecordHeaderRow(
+                badges: const [
+                  AppBadge(label: '#1 · Scope 1', tone: AppBadgeTone.warning),
+                  AppBadge(label: 'Apr 2026', tone: AppBadgeTone.primary),
+                ],
+                onEdit: () {},
+                onDelete: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final scopeBadgeCenter = tester.getCenter(find.text('#1 · Scope 1')).dy;
+    final monthBadgeCenter = tester.getCenter(find.text('Apr 2026')).dy;
+    final editIconCenter =
+        tester.getCenter(find.byIcon(Icons.edit_outlined)).dy;
+    final deleteIconCenter =
+        tester.getCenter(find.byIcon(Icons.delete_outline_rounded)).dy;
+    expect((scopeBadgeCenter - monthBadgeCenter).abs(), lessThan(1.0));
+    expect((scopeBadgeCenter - editIconCenter).abs(), lessThan(1.0));
+    expect((scopeBadgeCenter - deleteIconCenter).abs(), lessThan(1.0));
+  });
+
+  testWidgets(
+      'Screen 8b - EnergyLedgerWidget separates meters inside LedgerRecordCard on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: EnergyLedgerWidget(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Electricity & Energy'), findsOneWidget);
+    expect(find.text('Add Meter'), findsOneWidget);
+
+    final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
+    await tester.tap(find.text('Add Meter'));
+    await tester.pump();
+
+    expect(
+      tester.widgetList(find.byType(LedgerRecordCard)).length,
+      greaterThan(initialCards),
+    );
+    expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }
 

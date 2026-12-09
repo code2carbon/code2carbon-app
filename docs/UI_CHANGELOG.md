@@ -116,3 +116,42 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`67.2s`).
 - `flutter test`: **90 / 90 passed** (`All tests passed!`).
 
+---
+
+## [Screen 7] — Calculator Shell, Docked Summary Bar & Institution Profile (2026-12-09)
+
+### Changed
+- `lib/features/calculator/screens/calculator_screen.dart`: Migrated the horizontal category selector strip onto ink-enabled `AppColors.primary` active / `AppColors.surfaceSubtle` inactive pills with reduced-motion scroll handling, standardized read-only access banner & `_RestrictedModuleCard` with `AppCard` + `AppTypography`, and constrained wide viewports to `720 px`.
+- `lib/features/calculator/widgets/docked_summary_bar.dart`: Replaced `GoogleFonts` inline styles, `10 px` mini tags, drop shadow, and black button with a compact 2-line left summary (`Net: X.XX tCO₂e` above a single inline `Gross X.XXt · -X.XXt offset` `Text.rich` inside `FittedBox`), `AppIconButton` export, clean `AppColors.borderSubtle` divider, and compact `AppColors.primary` **View Summary** button.
+- `lib/features/calculator/widgets/institution_profile_card.dart`: Removed nested outer containers around Cloud read/edit profile views and replaced custom `_inputDeco` (`11.5 px` floating label) with `AppTextField`, `AppDropdownField`, `AppBadge`, `AppCard` metric tiles, responsive 2-col input pairs, `AppButton` actions, `AppBottomSheet.show` switcher launch, `AppSnackBar` feedback, and upgraded `_FileUploadTile` upload cards showing real image thumbnail previews (`Image.memory` immediately on selection + cached signed-URL `Image.network` for saved cloud images), PDF badges, green checkmark corner indicator, explicit `'Uploaded'` label, and clean top-right circular remove (`✕`) button (`_SectionLabel` overflow-guarded with `Flexible`).
+- `test/design_system_test.dart`: Added `Screen 7 - CalculatorScreen, DockedSummaryBar & InstitutionProfileCard render cleanly on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`7.5s`).
+- `flutter test`: **91 / 91 passed** (`All tests passed!`).
+
+---
+
+## [Screen 8a] — Vehicle Emissions Ledger & Shared Ledger Record Cards (2026-12-09)
+
+### Changed
+- `lib/features/calculator/widgets/ledger_shared_widgets.dart`: Introduced `LedgerRecordCard` (backed by `AppCard` so each activity record is visually separated on `#FFFFFF` against `#F7F9F7`), `LedgerRecordHeaderRow` (single-line centered badges + compact `34×34` Edit/Delete icon pills separated cleanly by a hairline divider), `LedgerHeader`, and `LedgerNoticeBanner`; modernized `LedgerSummaryPill`, `LedgerCalcBadge`, `LedgerEmptyState`, `LedgerAddMoreButton`, `LedgerCardDivider` (`12 px` vertical spacing), and `buildLedgerInputDeco` (`17.5 px` readable floating label) onto `AppColors`, `AppSpacing`, and `AppTypography` (`>= 11.5 px`).
+- `lib/features/calculator/widgets/vehicle_ledger_widget.dart`: Wrapped every persisted and guest-preview vehicle entry in `LedgerRecordCard` + `LedgerRecordHeaderRow` with a highlighted right-aligned `tCO₂e/mo` emission spotlight & clean single-line formula caption, migrated badges/actions/dialogs/snackbars to `AppBadge` (`#1 · Scope 1` amber / `Scope 3` blue + `MMM yyyy` green), `AppConfirmDialog`, `AppBottomSheet`, `AppSnackBar`, and `AppStateView`, and rebuilt `_VehicleActivityFormSheet` & `_LegacyVehicleCard` with responsive 2-column rows (`_ResponsivePair`), `AppDropdownField`, `AppTextField`, and `AppButton.primary`.
+- `test/design_system_test.dart`: Added `Screen 8a - VehicleLedgerWidget separates records inside LedgerRecordCard on compact viewports` (`360×640`, including sub-pixel Y-alignment assertion across badges and Edit/Delete icons).
+
+### Testing
+- `flutter analyze`: **No issues found** (`34.4s`).
+- `flutter test`: **92 / 92 passed** (`All tests passed!`).
+
+---
+
+## [Screen 8b] — Electricity & Energy Emissions Ledger (2026-12-09)
+
+### Changed
+- `lib/features/calculator/widgets/energy_ledger_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.scope2`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; wrapped all persisted and guest-preview meters in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `tCO₂e/mo` emission figures, single-line `Calc:` breakdowns, and preserved `RecordAttachmentsButton` bill uploads; migrated `_EnergyActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppDropdownField`, `AppTextField`, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8b - EnergyLedgerWidget separates meters inside LedgerRecordCard on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`20.3s`).
+- `flutter test`: **93 / 93 passed** (`All tests passed!`).
+

@@ -1,11 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../attachments/models/attachment_model.dart';
 import '../../attachments/providers/attachment_provider.dart';
 import '../../institutions/models/institution_model.dart';
@@ -32,6 +33,9 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
   bool _isSavingCloud = false;
   String? _seededInstitutionId;
   String _selectedType = 'university';
+  final Map<String, Uint8List> _previewBytesByKind = {};
+  final Map<String, String> _signedUrlByAttachmentId = {};
+  final Set<String> _fetchingSignedUrlIds = {};
 
   late TextEditingController _nameController;
   late TextEditingController _addressController;
@@ -169,6 +173,7 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
   }
 
   Future<void> _saveCloudProfile() async {
+    FocusScope.of(context).unfocus();
     final activeInst = _workspace.activeInstitution;
     if (activeInst == null) return;
 
@@ -218,20 +223,17 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
       }
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Updated.'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final msg = res.message ?? 'Updated.';
+    if (res.success) {
+      AppSnackBar.success(context, msg);
+    } else {
+      AppSnackBar.error(context, msg);
+    }
   }
 
   void _openWorkspaceSwitcher() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AppBottomSheet.show<void>(
+      context,
       builder: (_) => const WorkspaceSwitcherSheet(),
     );
   }
@@ -240,8 +242,10 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() => _previewBytesByKind[AttachmentKind.logo] = bytes);
     if (_workspace.hasActiveWorkspace) {
-      final bytes = await picked.readAsBytes();
       await _uploadInstitutionAsset(
         attachmentKind: AttachmentKind.logo,
         fileName: picked.name,
@@ -260,8 +264,10 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() => _previewBytesByKind[AttachmentKind.campusPhoto] = bytes);
     if (_workspace.hasActiveWorkspace) {
-      final bytes = await picked.readAsBytes();
       await _uploadInstitutionAsset(
         attachmentKind: AttachmentKind.campusPhoto,
         fileName: picked.name,
@@ -283,8 +289,14 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
     );
     if (result.isEmpty) return;
     final file = result.first;
+    final bytes = await file.readAsBytes();
+    final ext = InstitutionAttachment.extensionOf(file.name);
+    final isImg = ext == 'png' || ext == 'jpg' || ext == 'jpeg' || ext == 'webp';
+    if (!mounted) return;
+    if (isImg) {
+      setState(() => _previewBytesByKind[AttachmentKind.layoutPlan] = bytes);
+    }
     if (_workspace.hasActiveWorkspace) {
-      final bytes = await file.readAsBytes();
       await _uploadInstitutionAsset(
         attachmentKind: AttachmentKind.layoutPlan,
         fileName: file.name,
@@ -297,6 +309,23 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
       _engine.profile.layoutFileName = file.name;
     });
     _engine.refresh();
+  }
+
+  void _ensureSignedUrlCached(InstitutionAttachment? asset) {
+    if (asset == null ||
+        !asset.isImage ||
+        _signedUrlByAttachmentId.containsKey(asset.id) ||
+        _fetchingSignedUrlIds.contains(asset.id)) {
+      return;
+    }
+    _fetchingSignedUrlIds.add(asset.id);
+    _attachmentProvider.getSignedUrl(asset).then((res) {
+      _fetchingSignedUrlIds.remove(asset.id);
+      if (!mounted) return;
+      if (res.success && res.url != null) {
+        setState(() => _signedUrlByAttachmentId[asset.id] = res.url!);
+      }
+    });
   }
 
   Future<void> _uploadInstitutionAsset({
@@ -317,26 +346,19 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
       bytes: bytes,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final msg = res.message ?? 'Done';
+    if (res.success) {
+      AppSnackBar.success(context, msg);
+    } else {
+      AppSnackBar.error(context, msg);
+    }
   }
 
   Future<void> _openCloudAsset(InstitutionAttachment asset) async {
     final res = await _attachmentProvider.getSignedUrl(asset);
     if (!mounted) return;
     if (!res.success || res.url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res.message ?? 'Unable to open file.'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnackBar.error(context, res.message ?? 'Unable to open file.');
       return;
     }
     await launchUrl(
@@ -348,53 +370,42 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
   Future<void> _removeCloudAsset(InstitutionAttachment asset) async {
     final res = await _attachmentProvider.deleteAttachment(asset);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Removed.'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      setState(() {
+        _previewBytesByKind.remove(asset.attachmentKind);
+        _signedUrlByAttachmentId.remove(asset.id);
+      });
+    }
+    final msg = res.message ?? 'Removed.';
+    if (res.success) {
+      AppSnackBar.success(context, msg);
+    } else {
+      AppSnackBar.error(context, msg);
+    }
   }
 
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
-
-  InputDecoration _inputDeco(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      isDense: true,
-      labelStyle: GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        color: AppColors.textSecondary,
-      ),
-      floatingLabelStyle: GoogleFonts.inter(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        color: AppColors.primary,
-      ),
-      prefixIcon:
-          Icon(icon, size: 17, color: AppColors.primary.withValues(alpha: 0.8)),
-      prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-      filled: true,
-      fillColor: const Color(0xFFF8FAFC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-      ),
+  Widget _buildResponsivePair(Widget left, Widget right) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 310) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              left,
+              const SizedBox(height: AppSpacing.sm),
+              right,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: left),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: right),
+          ],
+        );
+      },
     );
   }
 
@@ -416,20 +427,22 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(9),
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: const Icon(
                     Icons.apartment_rounded,
-                    color: AppColors.primary,
+                    color: AppColors.primaryDark,
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,44 +454,46 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
                       const SizedBox(height: 2),
                       Text(
                         isCloud ? activeInst.name : 'Campus & Spatial Baseline',
-                        style: AppTypography.displaySmall.copyWith(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.displaySmall,
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.xxs),
             Text(
               isCloud
                   ? 'Synced from your selected institution workspace (${_workspace.activePeriod?.name ?? 'No period'}).'
                   : 'Guest Preview Mode • Sign in to load your institution workspace.',
               style: AppTypography.bodySmall,
             ),
-            const SizedBox(height: 18),
+            const Divider(
+              height: AppSpacing.xl,
+              color: AppColors.borderDivider,
+            ),
 
-            if (isCloud) ...[
-              _buildCloudInstitutionSection(activeInst),
-            ] else ...[
+            if (isCloud)
+              _buildCloudInstitutionSection(activeInst)
+            else
               _buildGuestFormSection(),
-            ],
 
-            const SizedBox(height: 24),
+            const Divider(
+              height: AppSpacing.xl + 4,
+              color: AppColors.borderDivider,
+            ),
             const _SectionLabel(
               title: 'Institutional Assets & Branding',
               icon: Icons.attach_file_rounded,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.xxs),
             Text(
               'Uploaded College Logo appears automatically on generated PDF audit reports.',
               style: AppTypography.bodySmall,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.sm),
             _buildAttachmentRow(isCloud),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
           ],
         );
       },
@@ -496,94 +511,74 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
     ].map((e) => e.trim()).where((e) => e.isNotEmpty).join(', ');
 
     if (!_isEditingCloud) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.borderSubtle),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    InstitutionService.displayTypeLabel(inst.institutionType),
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF065F46),
-                    ),
-                  ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AppBadge(
+                label: InstitutionService.displayTypeLabel(
+                  inst.institutionType,
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _openWorkspaceSwitcher,
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-                      label: const Text('Change'),
-                    ),
-                    if (canEdit) ...[
-                      const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: () {
-                          _syncControllersFromSource();
-                          setState(() => _isEditingCloud = true);
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: const Icon(Icons.edit_outlined, size: 16),
-                        label: const Text('Edit'),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _InfoRow(
-              icon: Icons.location_on_outlined,
-              label: 'Location',
-              value:
-                  fullAddress.isNotEmpty ? fullAddress : 'Address not added',
-            ),
-            _InfoRow(
-              icon: Icons.email_outlined,
-              label: 'Contact Email',
-              value: inst.contactEmail.isNotEmpty
-                  ? inst.contactEmail
-                  : 'Not specified',
-            ),
-            _InfoRow(
-              icon: Icons.phone_outlined,
-              label: 'Contact Phone',
-              value: inst.contactPhone.isNotEmpty
-                  ? inst.contactPhone
-                  : 'Not specified',
-            ),
-            if (inst.website != null && inst.website!.trim().isNotEmpty)
-              _InfoRow(
-                icon: Icons.language_outlined,
-                label: 'Website',
-                value: inst.website!,
+                tone: AppBadgeTone.primary,
               ),
-            const Divider(height: 20),
-            Row(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppButton.outlined(
+                    label: 'Change',
+                    icon: Icons.swap_horiz_rounded,
+                    onPressed: _openWorkspaceSwitcher,
+                  ),
+                  if (canEdit) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    AppButton(
+                      label: 'Edit',
+                      icon: Icons.edit_outlined,
+                      onPressed: () {
+                        _syncControllersFromSource();
+                        setState(() => _isEditingCloud = true);
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _InfoRow(
+            icon: Icons.location_on_outlined,
+            label: 'Location',
+            value: fullAddress.isNotEmpty ? fullAddress : 'Address not added',
+          ),
+          _InfoRow(
+            icon: Icons.email_outlined,
+            label: 'Contact Email',
+            value: inst.contactEmail.isNotEmpty
+                ? inst.contactEmail
+                : 'Not specified',
+          ),
+          _InfoRow(
+            icon: Icons.phone_outlined,
+            label: 'Contact Phone',
+            value: inst.contactPhone.isNotEmpty
+                ? inst.contactPhone
+                : 'Not specified',
+          ),
+          if (inst.website != null && inst.website!.trim().isNotEmpty)
+            _InfoRow(
+              icon: Icons.language_outlined,
+              label: 'Website',
+              value: inst.website!,
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: _StatPill(
@@ -591,14 +586,14 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
                     value: '${inst.studentCount ?? 0}',
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: _StatPill(
                     label: 'Faculty / Staff',
                     value: '${inst.facultyCount ?? 0}',
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: _StatPill(
                     label: 'Population',
@@ -607,17 +602,19 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: _StatPill(
                     label: 'Campus Area',
-                    value:
-                        '${(inst.campusArea ?? 0).toStringAsFixed(1)} acres',
+                    value: '${(inst.campusArea ?? 0).toStringAsFixed(1)} acres',
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: _StatPill(
                     label: 'Built-Up Area',
@@ -626,219 +623,171 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Edit Institution Profile',
-                style: AppTypography.titleMedium.copyWith(fontSize: 15),
-              ),
-              TextButton(
-                onPressed: _isSavingCloud
-                    ? null
-                    : () {
-                        _syncControllersFromSource();
-                        setState(() => _isEditingCloud = false);
-                      },
-                child: const Text('Cancel'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _nameController,
-            style: _fieldStyle,
-            decoration: _inputDeco('Institution Name', Icons.school_outlined),
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            value: InstitutionService.institutionTypes
-                    .any((t) => t.value == _selectedType)
-                ? _selectedType
-                : 'educational',
-            decoration:
-                _inputDeco('Institution Type', Icons.category_outlined),
-            items: InstitutionService.institutionTypes
-                .map(
-                  (t) => DropdownMenuItem<String>(
-                    value: t.value,
-                    child: Text(t.label, style: _fieldStyle),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => _selectedType = v);
-            },
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _addressController,
-            style: _fieldStyle,
-            decoration: _inputDeco('Address', Icons.location_on_outlined),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _cityController,
-                  style: _fieldStyle,
-                  decoration: _inputDeco('City', Icons.location_city_outlined),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _stateController,
-                  style: _fieldStyle,
-                  decoration: _inputDeco('State', Icons.map_outlined),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _pincodeController,
-                  style: _fieldStyle,
-                  decoration: _inputDeco('Pincode', Icons.pin_drop_outlined),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _countryController,
-                  style: _fieldStyle,
-                  decoration: _inputDeco('Country', Icons.public_outlined),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _emailController,
-                  style: _fieldStyle,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration:
-                      _inputDeco('Contact Email', Icons.email_outlined),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _contactController,
-                  style: _fieldStyle,
-                  decoration:
-                      _inputDeco('Contact Phone', Icons.phone_outlined),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _websiteController,
-            style: _fieldStyle,
-            decoration: _inputDeco('Website', Icons.language_outlined),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _campusAreaController,
-                  style: _fieldStyle,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      _inputDeco('Campus (acres)', Icons.landscape_outlined),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _builtUpAreaController,
-                  style: _fieldStyle,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDeco(
-                      'Built-up (m²)', Icons.square_foot_outlined),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _studentsController,
-                  style: _fieldStyle,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDeco('Students', Icons.person_outline),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _facultyController,
-                  style: _fieldStyle,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDeco('Faculty', Icons.badge_outlined),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  controller: _populationController,
-                  style: _fieldStyle,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDeco('Total Pop.', Icons.groups_outlined),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _isSavingCloud ? null : _saveCloudProfile,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 13),
+    // Open-canvas Cloud Edit Mode (uses AppTheme readable floating labels)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Edit Institution Profile', style: AppTypography.titleMedium),
+            AppButton.text(
+              label: 'Cancel',
+              onPressed: _isSavingCloud
+                  ? null
+                  : () {
+                      _syncControllersFromSource();
+                      setState(() => _isEditingCloud = false);
+                    },
             ),
-            icon: _isSavingCloud
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.save_outlined, size: 18),
-            label: Text(_isSavingCloud
-                ? 'Saving Profile...'
-                : 'Save Changes to Cloud'),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
+          controller: _nameController,
+          label: 'Institution Name',
+          prefixIcon: Icons.school_outlined,
+          requiredField: true,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppDropdownField<String>(
+          label: 'Institution Type',
+          prefixIcon: Icons.category_outlined,
+          value: InstitutionService.institutionTypes
+                  .any((t) => t.value == _selectedType)
+              ? _selectedType
+              : 'educational',
+          items: InstitutionService.institutionTypes
+              .map(
+                (t) => DropdownMenuItem<String>(
+                  value: t.value,
+                  child: Text(t.label),
+                ),
+              )
+              .toList(),
+          onChanged: (v) {
+            if (v != null) setState(() => _selectedType = v);
+          },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
+          controller: _addressController,
+          label: 'Address',
+          prefixIcon: Icons.location_on_outlined,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _cityController,
+            label: 'City',
+            prefixIcon: Icons.location_city_outlined,
+            textInputAction: TextInputAction.next,
           ),
-        ],
-      ),
+          AppTextField(
+            controller: _stateController,
+            label: 'State',
+            prefixIcon: Icons.map_outlined,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _pincodeController,
+            label: 'Pincode',
+            prefixIcon: Icons.pin_drop_outlined,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+          ),
+          AppTextField(
+            controller: _countryController,
+            label: 'Country',
+            prefixIcon: Icons.public_outlined,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
+          controller: _emailController,
+          label: 'Contact Email',
+          prefixIcon: Icons.email_outlined,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _contactController,
+            label: 'Contact Phone',
+            prefixIcon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+          ),
+          AppTextField(
+            controller: _websiteController,
+            label: 'Website',
+            prefixIcon: Icons.language_outlined,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _campusAreaController,
+            label: 'Campus (acres)',
+            prefixIcon: Icons.landscape_outlined,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+          ),
+          AppTextField(
+            controller: _builtUpAreaController,
+            label: 'Built-up (m²)',
+            prefixIcon: Icons.square_foot_outlined,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _studentsController,
+            label: 'Students',
+            prefixIcon: Icons.person_outline,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+          ),
+          AppTextField(
+            controller: _facultyController,
+            label: 'Faculty / Staff',
+            prefixIcon: Icons.badge_outlined,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
+          controller: _populationController,
+          label: 'Total Population',
+          prefixIcon: Icons.groups_outlined,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppButton.primary(
+          label: _isSavingCloud ? 'Saving Profile...' : 'Save Changes to Cloud',
+          icon: Icons.save_outlined,
+          isLoading: _isSavingCloud,
+          onPressed: _saveCloudProfile,
+        ),
+      ],
     );
   }
 
@@ -847,98 +796,86 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _SectionLabel(
-            title: 'Identity & Contact', icon: Icons.badge_outlined),
-        const SizedBox(height: 12),
-        TextFormField(
+          title: 'Identity & Contact',
+          icon: Icons.badge_outlined,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
           controller: _nameController,
-          style: _fieldStyle,
-          decoration: _inputDeco('Institution Name', Icons.school_outlined),
+          label: 'Institution Name',
+          prefixIcon: Icons.school_outlined,
+          textInputAction: TextInputAction.next,
           onChanged: (_) => _saveGuestProfile(),
         ),
-        const SizedBox(height: 10),
-        TextFormField(
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
           controller: _addressController,
-          style: _fieldStyle,
-          decoration: _inputDeco('Campus Address', Icons.location_on_outlined),
+          label: 'Campus Address',
+          prefixIcon: Icons.location_on_outlined,
+          textInputAction: TextInputAction.next,
           onChanged: (_) => _saveGuestProfile(),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _contactController,
-                style: _fieldStyle,
-                decoration: _inputDeco('Contact (+91)', Icons.phone_outlined),
-                onChanged: (_) => _saveGuestProfile(),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
-                controller: _emailController,
-                style: _fieldStyle,
-                keyboardType: TextInputType.emailAddress,
-                decoration: _inputDeco('Official Email', Icons.email_outlined),
-                onChanged: (_) => _saveGuestProfile(),
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _contactController,
+            label: 'Contact (+91)',
+            prefixIcon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _saveGuestProfile(),
+          ),
+          AppTextField(
+            controller: _emailController,
+            label: 'Official Email',
+            prefixIcon: Icons.email_outlined,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _saveGuestProfile(),
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.lg),
         const _SectionLabel(
-            title: 'Demographics & Campus Area', icon: Icons.groups_outlined),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _campusAreaController,
-                style: _fieldStyle,
-                keyboardType: TextInputType.number,
-                decoration: _inputDeco(
-                    'Campus Area (acres)', Icons.landscape_outlined),
-                onChanged: (_) => _saveGuestProfile(),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
-                controller: _builtUpAreaController,
-                style: _fieldStyle,
-                keyboardType: TextInputType.number,
-                decoration: _inputDeco(
-                    'Built-up Area (m²)', Icons.square_foot_outlined),
-                onChanged: (_) => _saveGuestProfile(),
-              ),
-            ),
-          ],
+          title: 'Demographics & Campus Area',
+          icon: Icons.groups_outlined,
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _populationController,
-                style: _fieldStyle,
-                keyboardType: TextInputType.number,
-                decoration:
-                    _inputDeco('Total Population', Icons.groups_outlined),
-                onChanged: (_) => _saveGuestProfile(),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
-                controller: _studentsController,
-                style: _fieldStyle,
-                keyboardType: TextInputType.number,
-                decoration:
-                    _inputDeco('Students Count', Icons.person_outline),
-                onChanged: (_) => _saveGuestProfile(),
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _campusAreaController,
+            label: 'Campus Area (acres)',
+            prefixIcon: Icons.landscape_outlined,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _saveGuestProfile(),
+          ),
+          AppTextField(
+            controller: _builtUpAreaController,
+            label: 'Built-up Area (m²)',
+            prefixIcon: Icons.square_foot_outlined,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _saveGuestProfile(),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _buildResponsivePair(
+          AppTextField(
+            controller: _populationController,
+            label: 'Total Population',
+            prefixIcon: Icons.groups_outlined,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _saveGuestProfile(),
+          ),
+          AppTextField(
+            controller: _studentsController,
+            label: 'Students Count',
+            prefixIcon: Icons.person_outline,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => _saveGuestProfile(),
+          ),
         ),
       ],
     );
@@ -955,75 +892,105 @@ class _InstitutionProfileCardState extends State<InstitutionProfileCard> {
         ? _attachmentProvider.latestAssetForKind(AttachmentKind.layoutPlan)
         : null;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _FileUploadTile(
-            label: 'College Logo',
-            fileName: isCloud ? logoAsset?.fileName : _engine.profile.logoFileName,
-            icon: Icons.image_outlined,
-            onPick:
-                logoAsset != null ? () => _openCloudAsset(logoAsset) : _pickLogo,
-            onRemove: () {
-              if (logoAsset != null) {
-                _removeCloudAsset(logoAsset);
-                return;
-              }
-              setState(() {
-                _engine.profile.logoPath = null;
-                _engine.profile.logoFileName = null;
-              });
-              _engine.refresh();
-            },
+    if (isCloud) {
+      _ensureSignedUrlCached(logoAsset);
+      _ensureSignedUrlCached(photoAsset);
+      _ensureSignedUrlCached(layoutAsset);
+    }
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _FileUploadTile(
+              label: 'College Logo',
+              fileName:
+                  isCloud ? logoAsset?.fileName : _engine.profile.logoFileName,
+              previewBytes: _previewBytesByKind[AttachmentKind.logo],
+              previewUrl: logoAsset != null
+                  ? _signedUrlByAttachmentId[logoAsset.id]
+                  : null,
+              isPdf: logoAsset?.isPdf ?? false,
+              icon: Icons.image_outlined,
+              onPick: logoAsset != null
+                  ? () => _openCloudAsset(logoAsset)
+                  : _pickLogo,
+              onRemove: () {
+                if (logoAsset != null) {
+                  _removeCloudAsset(logoAsset);
+                  return;
+                }
+                setState(() {
+                  _previewBytesByKind.remove(AttachmentKind.logo);
+                  _engine.profile.logoPath = null;
+                  _engine.profile.logoFileName = null;
+                });
+                _engine.refresh();
+              },
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _FileUploadTile(
-            label: 'Campus Photo',
-            fileName:
-                isCloud ? photoAsset?.fileName : _engine.profile.photoFileName,
-            icon: Icons.camera_alt_outlined,
-            onPick: photoAsset != null
-                ? () => _openCloudAsset(photoAsset)
-                : _pickPhoto,
-            onRemove: () {
-              if (photoAsset != null) {
-                _removeCloudAsset(photoAsset);
-                return;
-              }
-              setState(() {
-                _engine.profile.collegePhotoPath = null;
-                _engine.profile.photoFileName = null;
-              });
-              _engine.refresh();
-            },
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: _FileUploadTile(
+              label: 'Campus Photo',
+              fileName:
+                  isCloud ? photoAsset?.fileName : _engine.profile.photoFileName,
+              previewBytes: _previewBytesByKind[AttachmentKind.campusPhoto],
+              previewUrl: photoAsset != null
+                  ? _signedUrlByAttachmentId[photoAsset.id]
+                  : null,
+              isPdf: photoAsset?.isPdf ?? false,
+              icon: Icons.camera_alt_outlined,
+              onPick: photoAsset != null
+                  ? () => _openCloudAsset(photoAsset)
+                  : _pickPhoto,
+              onRemove: () {
+                if (photoAsset != null) {
+                  _removeCloudAsset(photoAsset);
+                  return;
+                }
+                setState(() {
+                  _previewBytesByKind.remove(AttachmentKind.campusPhoto);
+                  _engine.profile.collegePhotoPath = null;
+                  _engine.profile.photoFileName = null;
+                });
+                _engine.refresh();
+              },
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _FileUploadTile(
-            label: 'Layout Plan',
-            fileName:
-                isCloud ? layoutAsset?.fileName : _engine.profile.layoutFileName,
-            icon: Icons.map_outlined,
-            onPick: layoutAsset != null
-                ? () => _openCloudAsset(layoutAsset)
-                : _pickLayoutPlan,
-            onRemove: () {
-              if (layoutAsset != null) {
-                _removeCloudAsset(layoutAsset);
-                return;
-              }
-              setState(() {
-                _engine.profile.layoutPlanPath = null;
-                _engine.profile.layoutFileName = null;
-              });
-              _engine.refresh();
-            },
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: _FileUploadTile(
+              label: 'Layout Plan',
+              fileName: isCloud
+                  ? layoutAsset?.fileName
+                  : _engine.profile.layoutFileName,
+              previewBytes: _previewBytesByKind[AttachmentKind.layoutPlan],
+              previewUrl: layoutAsset != null
+                  ? _signedUrlByAttachmentId[layoutAsset.id]
+                  : null,
+              isPdf: layoutAsset?.isPdf ?? false,
+              icon: Icons.map_outlined,
+              onPick: layoutAsset != null
+                  ? () => _openCloudAsset(layoutAsset)
+                  : _pickLayoutPlan,
+              onRemove: () {
+                if (layoutAsset != null) {
+                  _removeCloudAsset(layoutAsset);
+                  return;
+                }
+                setState(() {
+                  _previewBytesByKind.remove(AttachmentKind.layoutPlan);
+                  _engine.profile.layoutPlanPath = null;
+                  _engine.profile.layoutFileName = null;
+                });
+                _engine.refresh();
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1042,26 +1009,24 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: AppColors.textMuted),
-          const SizedBox(width: 8),
+          Icon(icon, size: 16, color: AppColors.textMuted),
+          const SizedBox(width: AppSpacing.xs),
           SizedBox(
-            width: 96,
+            width: 98,
             child: Text(
               label,
-              style: AppTypography.bodySmall.copyWith(fontSize: 12),
+              style: AppTypography.bodySmall,
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.dark,
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -1079,23 +1044,29 @@ class _StatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.lightBg,
-        borderRadius: BorderRadius.circular(10),
+    return AppCard(
+      backgroundColor: AppColors.cardBg,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm - 2,
+        vertical: AppSpacing.xs + 2,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(label, style: AppTypography.bodySmall.copyWith(fontSize: 11)),
-          const SizedBox(height: 2),
           Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.dark,
+            label,
+            style: AppTypography.meta,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppTypography.labelLarge.copyWith(fontSize: 13.5),
             ),
           ),
         ],
@@ -1114,21 +1085,21 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: AppColors.primary),
-        const SizedBox(width: 6),
-        Text(
-          title,
-          style: GoogleFonts.inter(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-            letterSpacing: 0.1,
+        Icon(icon, size: 16, color: AppColors.primary),
+        const SizedBox(width: AppSpacing.xs - 2),
+        Flexible(
+          child: Text(
+            title,
+            style: AppTypography.labelLarge.copyWith(fontSize: 13.5),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Container(
+        const SizedBox(width: AppSpacing.sm - 2),
+        const Expanded(
+          child: Divider(
             height: 1,
+            thickness: 1,
             color: AppColors.borderDivider,
           ),
         ),
@@ -1140,6 +1111,9 @@ class _SectionLabel extends StatelessWidget {
 class _FileUploadTile extends StatelessWidget {
   final String label;
   final String? fileName;
+  final Uint8List? previewBytes;
+  final String? previewUrl;
+  final bool isPdf;
   final IconData icon;
   final VoidCallback onPick;
   final VoidCallback onRemove;
@@ -1147,78 +1121,191 @@ class _FileUploadTile extends StatelessWidget {
   const _FileUploadTile({
     required this.label,
     required this.fileName,
+    this.previewBytes,
+    this.previewUrl,
+    this.isPdf = false,
     required this.icon,
     required this.onPick,
     required this.onRemove,
   });
 
+  Widget _buildPreviewVisual(bool hasFile) {
+    if (!hasFile) {
+      return Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+        ),
+        child: Icon(icon, size: 20, color: AppColors.textMuted),
+      );
+    }
+
+    Widget thumbnail;
+    if (previewBytes != null) {
+      thumbnail = Image.memory(
+        previewBytes!,
+        width: 48,
+        height: 48,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(
+          icon,
+          size: 22,
+          color: AppColors.primaryDark,
+        ),
+      );
+    } else if (previewUrl != null) {
+      thumbnail = Image.network(
+        previewUrl!,
+        width: 48,
+        height: 48,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(
+          icon,
+          size: 22,
+          color: AppColors.primaryDark,
+        ),
+      );
+    } else {
+      thumbnail = Icon(
+        isPdf ? Icons.picture_as_pdf_rounded : Icons.image_rounded,
+        size: 22,
+        color: AppColors.primaryDark,
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: AppColors.cardBg,
+            borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.35),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: thumbnail,
+        ),
+        Positioned(
+          right: -4,
+          bottom: -4,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppColors.cardBg,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_circle_rounded,
+              size: 16,
+              color: AppColors.success,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasFile = fileName != null && fileName!.isNotEmpty;
 
-    return InkWell(
+    return AppCard(
       onTap: onPick,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: 90,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: hasFile ? AppColors.primaryLight : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: hasFile
-                ? AppColors.primary.withValues(alpha: 0.35)
-                : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: hasFile ? AppColors.primaryDark : AppColors.textMuted,
+      backgroundColor: hasFile ? AppColors.primaryLight : AppColors.cardBg,
+      borderColor: hasFile
+          ? AppColors.primary.withValues(alpha: 0.45)
+          : AppColors.borderSubtle,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.sm,
+      ),
+      child: Stack(
+        children: [
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(width: double.infinity),
+              _buildPreviewVisual(hasFile),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                label,
+                style: AppTypography.meta.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: hasFile ? AppColors.primaryDark : AppColors.textPrimary,
                 ),
-                if (hasFile) ...[
-                  const SizedBox(width: 4),
-                  GestureDetector(
-                    onTap: onRemove,
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 14,
-                      color: Color(0xFFEF4444),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              if (hasFile) ...[
+                Text(
+                  'Uploaded',
+                  style: AppTypography.meta.copyWith(
+                    color: AppColors.success,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  fileName!,
+                  style: AppTypography.meta,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ] else
+                Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryLight,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    'Upload',
+                    style: AppTypography.meta.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.secondaryDark,
                     ),
                   ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: hasFile ? AppColors.primaryDark : AppColors.textSecondary,
+                ),
+            ],
+          ),
+          if (hasFile)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: InkWell(
+                onTap: onRemove,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBg.withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 13,
+                    color: AppColors.error,
+                  ),
+                ),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 4),
-            Text(
-              hasFile ? fileName! : 'Upload',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: hasFile ? AppColors.primary : AppColors.secondary,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
