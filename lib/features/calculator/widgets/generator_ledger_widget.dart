@@ -1,9 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../attachments/models/attachment_model.dart';
 import '../../attachments/widgets/record_attachments_sheet.dart';
 import '../../institutions/providers/workspace_provider.dart';
@@ -60,10 +61,8 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
   }
 
   Future<void> _openFormSheet({GeneratorActivity? existing}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    await AppBottomSheet.show<void>(
+      context,
       builder: (_) => _GeneratorActivityFormSheet(
         existing: existing,
         workspace: _workspace,
@@ -73,40 +72,23 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
   }
 
   Future<void> _confirmDelete(GeneratorActivity item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Generator Record?'),
-        content: Text(
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: 'Delete Generator Record?',
+      message:
           'Delete "${item.generatorType}" (${item.monthlyFuelConsumptionLitres.toStringAsFixed(0)} L) for ${DateFormat('MMM yyyy').format(item.reportingMonth)}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final res = await _generatorProvider.deleteGenerator(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Generator record deleted.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to delete record.');
+    }
   }
 
   @override
@@ -133,69 +115,41 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(
+        LedgerHeader(
+          icon: Icons.electrical_services_rounded,
+          title: 'Diesel Generators',
+          subtitle: 'Scope 1 · Direct Fuel Factor: 2.684 kg/L',
+          accentColor: AppColors.scope1,
+          accentBackground: AppColors.scope1Light,
+          addLabel: 'Add GenSet',
           onAdd: canCreate ? () => _openFormSheet() : null,
           onRefresh:
               _generatorProvider.isLoading ? null : _generatorProvider.load,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.md),
+
         if (!hasPeriod) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFDE68A)),
-            ),
-            child: const Text(
-              'No active reporting period is selected for this institution. Create or select a reporting period first.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          const LedgerNoticeBanner(
+            message:
+                'No active reporting period is selected for this institution. Create or select a reporting period first.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
         ],
+
         LedgerSummaryPill(
           label: 'Saved Generator Records (${items.length})',
           value: '${totalTons.toStringAsFixed(3)} tCO₂e / mo',
-          color: const Color(0xFFD97706),
+          color: AppColors.scope1,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
+
         if (_generatorProvider.isLoading && items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const AppStateView.loading(title: 'Loading generator records...')
         else if (_generatorProvider.errorMessage != null && items.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFECACA)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  _generatorProvider.errorMessage!,
-                  style: const TextStyle(
-                    color: Color(0xFF991B1B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _generatorProvider.load,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ),
+          LedgerNoticeBanner(
+            message: _generatorProvider.errorMessage!,
+            isError: true,
+            onRetry: _generatorProvider.load,
           )
         else if (items.isEmpty)
           LedgerEmptyState(
@@ -210,7 +164,7 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final item = items[index];
               return _PersistedGeneratorCard(
@@ -222,11 +176,11 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
             },
           ),
           if (canCreate) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             LedgerAddMoreButton(
               onPressed: () => _openFormSheet(),
               label: 'Add Another Generator',
-              color: const Color(0xFF0F172A),
+              color: AppColors.primary,
             ),
           ],
         ],
@@ -240,18 +194,26 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(onAdd: _addLegacyGuestRow),
-        const SizedBox(height: 14),
+        LedgerHeader(
+          icon: Icons.electrical_services_rounded,
+          title: 'Diesel Generators',
+          subtitle: 'Scope 1 · Direct Fuel Factor: 2.684 kg/L',
+          accentColor: AppColors.scope1,
+          accentBackground: AppColors.scope1Light,
+          addLabel: 'Add GenSet',
+          onAdd: _addLegacyGuestRow,
+        ),
+        const SizedBox(height: AppSpacing.md),
         LedgerSummaryPill(
           label: 'Generator Scope 1 Total',
           value: '${totalTons.toStringAsFixed(2)} tCO₂e / yr',
-          color: const Color(0xFFD97706),
+          color: AppColors.scope1,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         if (_engine.generators.isEmpty)
           LedgerEmptyState(
             icon: Icons.electrical_services_outlined,
-            message: 'No generators logged.',
+            message: 'No generators logged yet.',
             onAdd: _addLegacyGuestRow,
             buttonLabel: 'Add GenSet',
           )
@@ -260,7 +222,7 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _engine.generators.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final row = _engine.generators[index];
               return _LegacyGeneratorCard(
@@ -271,106 +233,14 @@ class _GeneratorLedgerWidgetState extends State<GeneratorLedgerWidget> {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           LedgerAddMoreButton(
             onPressed: _addLegacyGuestRow,
             label: 'Add Another Generator',
-            color: const Color(0xFF0F172A),
+            color: AppColors.primary,
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildHeader({VoidCallback? onAdd, VoidCallback? onRefresh}) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 360;
-        final addButton = onAdd == null
-            ? const SizedBox.shrink()
-            : FilledButton.icon(
-                onPressed: onAdd,
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  backgroundColor: const Color(0xFF0F172A),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: Text(
-                  'Add GenSet',
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.electrical_services_rounded,
-                    color: Color(0xFF475569),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Diesel Generators',
-                        style: AppTypography.titleMedium.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Scope 1 · Direct Fuel Factor: 2.684 kg/L',
-                        style: AppTypography.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                if (onRefresh != null)
-                  IconButton(
-                    tooltip: 'Refresh records',
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                    onPressed: onRefresh,
-                  ),
-                if (!isNarrow && onAdd != null) ...[
-                  const SizedBox(width: 4),
-                  addButton,
-                ],
-              ],
-            ),
-            if (isNarrow && onAdd != null) ...[
-              const SizedBox(height: 8),
-              addButton,
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -388,114 +258,132 @@ class _PersistedGeneratorCard extends StatelessWidget {
     this.onDelete,
   });
 
+  static String _fuelLabel(String fuel) {
+    switch (fuel) {
+      case 'diesel':
+        return 'Diesel';
+      case 'petrol':
+        return 'Petrol';
+      case 'natural-gas':
+        return 'Natural Gas';
+      default:
+        return fuel;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final monthLabel = DateFormat('MMM yyyy').format(item.reportingMonth);
+    final litresFormatted =
+        NumberFormat('#,##0.##').format(item.monthlyFuelConsumptionLitres);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: '#$index · ${item.scope}',
+                tone: AppBadgeTone.warning,
               ),
-              child: Text(
-                'Generator #$index · ${item.scope}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
+              AppBadge(
+                label: monthLabel,
+                tone: AppBadgeTone.primary,
               ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                monthLabel,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFB45309),
-                ),
-              ),
-            ),
-            const Spacer(),
-            if (onEdit != null)
-              IconButton(
-                onPressed: onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: Color(0xFF475569),
-                ),
-                tooltip: 'Edit',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-            if (onDelete != null)
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: Color(0xFF94A3B8),
-                ),
-                tooltip: 'Delete',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '${item.generatorType} (${item.fuelType.toUpperCase()})',
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.dark,
+            ],
+            onEdit: onEdit,
+            onDelete: onDelete,
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          'Monthly Fuel: ${item.monthlyFuelConsumptionLitres.toStringAsFixed(1)} Litres',
-          style: AppTypography.bodySmall,
-        ),
-        if (item.notes.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            item.notes,
-            style: AppTypography.bodySmall.copyWith(
-              fontStyle: FontStyle.italic,
-              color: AppColors.textMuted,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.generatorType,
+                      style: AppTypography.titleMedium.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_fuelLabel(item.fuelType)} · $litresFormatted L/mo',
+                      style: AppTypography.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item.monthlyTons.toStringAsFixed(3),
+                    style: AppTypography.displaySmall.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.scope1,
+                    ),
+                  ),
+                  Text(
+                    'tCO₂e/mo',
+                    style: AppTypography.meta.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (item.notes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.notes_rounded,
+                    size: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxs),
+                Expanded(
+                  child: Text(
+                    item.notes,
+                    style: AppTypography.meta.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ],
+          const SizedBox(height: AppSpacing.xs + 2),
+          Text(
+            'Calc: $litresFormatted L × ${item.factor} kg/L',
+            style: AppTypography.meta.copyWith(color: AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          RecordAttachmentsButton(
+            title: '${item.generatorType} ($monthLabel)',
+            module: AppModule.generators,
+            attachmentKind: AttachmentKind.generatorBill,
+            relatedTable: 'generator_activities',
+            relatedRecordId: item.id,
+            reportingPeriodId: item.reportingPeriodId,
           ),
         ],
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${item.monthlyFuelConsumptionLitres.toStringAsFixed(0)} L × ${item.factor}',
-          result: '${item.monthlyTons.toStringAsFixed(3)} tCO₂e/mo',
-          color: const Color(0xFFD97706),
-        ),
-        const SizedBox(height: 8),
-        RecordAttachmentsButton(
-          title: '${item.generatorType} (${DateFormat('MMM yyyy').format(item.reportingMonth)})',
-          module: AppModule.generators,
-          attachmentKind: AttachmentKind.generatorBill,
-          relatedTable: 'generator_activities',
-          relatedRecordId: item.id,
-          reportingPeriodId: item.reportingPeriodId,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -527,12 +415,6 @@ class _GeneratorActivityFormSheetState
   late DateTime _selectedMonth;
   bool _isSaving = false;
   String? _errorText;
-
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
 
   @override
   void initState() {
@@ -609,13 +491,7 @@ class _GeneratorActivityFormSheetState
     }
 
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Saved.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackBar.success(context, res.message ?? 'Generator record saved.');
   }
 
   @override
@@ -623,163 +499,96 @@ class _GeneratorActivityFormSheetState
     final isEdit = widget.existing != null;
     final monthFmt = DateFormat('MMMM yyyy');
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        left: 20,
-        right: 20,
-        top: 14,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
+    return AppBottomSheet(
+      title: isEdit ? 'Edit Generator Record' : 'Add Generator Record',
+      subtitle: 'Log backup generator fuel consumption for Scope 1 accounting',
+      child: Form(
+        key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+            if (_errorText != null) ...[
+              LedgerNoticeBanner(message: _errorText!, isError: true),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            AppTextField(
+              controller: _nameCtrl,
+              label: 'Generator Location / Name',
+              hintText: 'e.g. Central Campus Substation DG',
+              requiredField: true,
+              textInputAction: TextInputAction.next,
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) {
+                  return 'Generator location or name is required';
+                }
+                return null;
+              },
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isEdit ? 'Edit Generator Record' : 'Add Generator Record',
-                    style: AppTypography.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
+            const SizedBox(height: AppSpacing.sm),
+            AppDropdownField<String>(
+              label: 'Fuel Type',
+              value: _fuelType,
+              requiredField: true,
+              items: const [
+                DropdownMenuItem(value: 'diesel', child: Text('Diesel')),
+                DropdownMenuItem(value: 'petrol', child: Text('Petrol')),
+                DropdownMenuItem(
+                  value: 'natural-gas',
+                  child: Text('Natural Gas'),
                 ),
               ],
+              onChanged: (val) {
+                if (val != null) setState(() => _fuelType = val);
+              },
             ),
-            if (_errorText != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Text(
-                  _errorText!,
-                  style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  TextFormField(
-                    controller: _nameCtrl,
-                    style: _fieldStyle,
-                    decoration:
-                        buildLedgerInputDeco('Generator Location / Name *'),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'Generator location or name is required';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    value: _fuelType,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Fuel Type'),
-                    items: const [
-                      DropdownMenuItem(value: 'diesel', child: Text('Diesel')),
-                      DropdownMenuItem(value: 'petrol', child: Text('Petrol')),
-                      DropdownMenuItem(
-                        value: 'natural-gas',
-                        child: Text('Natural Gas'),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _fuelType = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<DateTime>(
-                    value: _selectedMonth,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Reporting Month'),
-                    items: _availableMonths
-                        .map(
-                          (m) => DropdownMenuItem<DateTime>(
-                            value: m,
-                            child: Text(monthFmt.format(m)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedMonth = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _litresCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+            const SizedBox(height: AppSpacing.sm),
+            AppDropdownField<DateTime>(
+              label: 'Reporting Month',
+              value: _selectedMonth,
+              requiredField: true,
+              items: _availableMonths
+                  .map(
+                    (m) => DropdownMenuItem<DateTime>(
+                      value: m,
+                      child: Text(monthFmt.format(m)),
                     ),
-                    style: _fieldStyle,
-                    decoration:
-                        buildLedgerInputDeco('Monthly Fuel (Litres) *'),
-                    validator: (v) =>
-                        ActivityValidators.validateNonNegativeDouble(
-                      v,
-                      label: 'Fuel consumption',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _notesCtrl,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Notes (Optional)'),
-                  ),
-                ],
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedMonth = val);
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _litresCtrl,
+              label: 'Monthly Fuel (Litres)',
+              hintText: 'e.g. 450',
+              requiredField: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              validator: (v) => ActivityValidators.validateNonNegativeDouble(
+                v,
+                label: 'Fuel consumption',
               ),
             ),
-            const SizedBox(height: 18),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(
-                      isEdit
-                          ? 'Update Generator Record'
-                          : 'Save Generator Record',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _notesCtrl,
+              label: 'Notes (Optional)',
+              hintText: 'Capacity kVA, runtime hours, or logbook note',
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_isSaving) _save();
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.primary(
+              label:
+                  isEdit ? 'Update Generator Record' : 'Save Generator Record',
+              icon: isEdit ? Icons.check_rounded : Icons.save_outlined,
+              isLoading: _isSaving,
+              onPressed: _save,
             ),
           ],
         ),
@@ -820,149 +629,147 @@ class _LegacyGeneratorCardState extends State<_LegacyGeneratorCard> {
     }
   }
 
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
-
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    final hasFile = widget.row.billFileName != null;
+
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: 'Generator #${widget.index}',
+                tone: AppBadgeTone.warning,
               ),
-              child: Text(
-                'Generator #${widget.index}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
-              ),
-            ),
-            const Spacer(),
-            IconButton(
-              onPressed: widget.onDelete,
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 18,
-                color: Color(0xFF94A3B8),
-              ),
-              tooltip: 'Remove',
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(4),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
+            ],
+            onDelete: widget.onDelete,
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final locationField = TextFormField(
                 initialValue: widget.row.location,
-                style: _fieldStyle,
-                decoration: buildLedgerInputDeco('Location / Name'),
+                style: AppTypography.inputField,
+                decoration: const InputDecoration(labelText: 'Location / Name'),
                 onChanged: (val) {
                   widget.row.location = val;
                   widget.onChanged();
                 },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
+              );
+              final litresField = TextFormField(
                 initialValue: widget.row.monthlyDieselLitres.toString(),
-                keyboardType: TextInputType.number,
-                style: _fieldStyle,
-                decoration: buildLedgerInputDeco('Diesel (L/mo)'),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: AppTypography.inputField,
+                decoration: const InputDecoration(labelText: 'Diesel (L/mo)'),
                 onChanged: (val) {
                   final parsed = double.tryParse(val) ?? 0;
                   widget.row.monthlyDieselLitres = parsed < 0 ? 0 : parsed;
                   widget.onChanged();
                 },
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        InkWell(
-          onTap: _pickBill,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: widget.row.billFileName != null
-                  ? const Color(0xFFF0FDF4)
-                  : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: widget.row.billFileName != null
-                    ? const Color(0xFF86EFAC)
-                    : const Color(0xFFE2E8F0),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  widget.row.billFileName != null
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.receipt_long_outlined,
-                  size: 16,
-                  color: widget.row.billFileName != null
-                      ? const Color(0xFF15803D)
-                      : AppColors.textSecondary,
+              );
+
+              if (constraints.maxWidth < 310) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    locationField,
+                    const SizedBox(height: AppSpacing.sm),
+                    litresField,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: locationField),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: litresField),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Material(
+            color: hasFile ? AppColors.primaryLight : AppColors.lightBg,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: InkWell(
+              onTap: _pickBill,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs + 2,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.row.billFileName ??
-                        'Attach Diesel Slip / Bill (PDF/IMG)',
-                    style: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: widget.row.billFileName != null
-                          ? const Color(0xFF15803D)
-                          : AppColors.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(
+                    color: hasFile
+                        ? AppColors.primary.withValues(alpha: 0.45)
+                        : AppColors.borderSubtle,
                   ),
                 ),
-                if (widget.row.billFileName != null)
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        widget.row.billFileName = null;
-                        widget.row.billAttachmentPath = null;
-                      });
-                      widget.onChanged();
-                    },
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 15,
-                      color: Color(0xFFEF4444),
+                child: Row(
+                  children: [
+                    Icon(
+                      hasFile
+                          ? Icons.check_circle_rounded
+                          : Icons.receipt_long_outlined,
+                      size: 17,
+                      color:
+                          hasFile ? AppColors.primary : AppColors.textSecondary,
                     ),
-                  ),
-              ],
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        widget.row.billFileName ??
+                            'Attach Diesel Slip / Bill (PDF/IMG)',
+                        style: AppTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: hasFile
+                              ? AppColors.primaryDark
+                              : AppColors.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (hasFile)
+                      IconButton(
+                        tooltip: 'Remove attachment',
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 16,
+                          color: AppColors.error,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            widget.row.billFileName = null;
+                            widget.row.billAttachmentPath = null;
+                          });
+                          widget.onChanged();
+                        },
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${widget.row.monthlyDieselLitres.toStringAsFixed(0)} L × 2.684 × 12 mo',
-          result: '${widget.row.annualTons.toStringAsFixed(3)} tCO₂e/yr',
-          color: const Color(0xFFD97706),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.sm),
+          LedgerCalcBadge(
+            formula:
+                '${widget.row.monthlyDieselLitres.toStringAsFixed(0)} L × 2.684 × 12 mo',
+            result: '${widget.row.annualTons.toStringAsFixed(3)} tCO₂e/yr',
+            color: AppColors.scope1,
+          ),
+        ],
+      ),
     );
   }
 }

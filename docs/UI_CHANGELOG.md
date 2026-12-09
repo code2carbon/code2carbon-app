@@ -155,3 +155,15 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`20.3s`).
 - `flutter test`: **93 / 93 passed** (`All tests passed!`).
 
+---
+
+## [Screen 8c] — Diesel Generators Emissions Ledger (2026-12-09)
+
+### Changed
+- `lib/features/calculator/widgets/generator_ledger_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.scope1`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; wrapped all persisted and guest-preview generator entries in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `tCO₂e/mo` Scope 1 spotlight, single-line `Calc:` breakdown, and preserved `RecordAttachmentsButton` fuel slip attachments; migrated `_GeneratorActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppTextField`, `AppDropdownField`, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8c - GeneratorLedgerWidget separates generators inside LedgerRecordCard on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`33.4s`).
+- `flutter test`: **94 / 94 passed** (`All tests passed!`).
+
