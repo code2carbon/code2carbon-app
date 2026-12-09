@@ -84,3 +84,35 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`7.6s`).
 - `flutter test`: **89 / 89 passed** (`test/design_system_test.dart` 6/6, `test/widget_test.dart` 15/15, and all 68 remaining tests).
 
+---
+
+## [Screen 6] — Dashboard & ESG Readiness Sheet (2026-12-09)
+
+### Changed
+- `lib/features/dashboard/screens/dashboard_screen.dart` & `lib/app/main_navigation_shell.dart`: Streamlined the Carbon Intelligence Hub header, unified loading/empty/error/preview banners (`AppStateView.loading`, `AppStateView.empty`, `AppCard`, `AppButton.text`, `AppIconButton`), capped wide layout width (`720 px`), and switched ESG Readiness sheet launches to `AppBottomSheet.show`.
+- `lib/features/dashboard/widgets/dashboard_kpi_grid.dart`: Refined the Net Carbon Footprint hero into a clean two-stop gradient (`AppColors.primaryDark` -> `AppColors.primary`) with `FittedBox` readout and zero drop shadow; replaced fixed-aspect `GridView.count` with `IntrinsicHeight` `2×2` rows on `AppCard` so YoY badges and labels never clip under larger font scales.
+- `lib/features/dashboard/widgets/scope_donut_chart.dart`, `monthly_trend_chart.dart`, `emission_sources_breakdown.dart`, & `intensity_benchmark_card.dart`: Removed outer card wrappers so **Emissions by Scope**, **Monthly Emissions Trend**, **Emission Hotspots**, and **Intensity Benchmarks** render cleanly on the open `#F7F9F7` canvas separated by hairline `_DashboardSectionDivider`s (keeping cards only for the Net Carbon Footprint hero, KPI tiles, tappable Scope 1/2/3 legend pills, and Per-Capita / Spatial Density metric tiles), lifted `10–11 px` labels to `>= 11.5–12 px`, respected `MediaQuery.disableAnimationsOf(context)`, and adopted `AppButton.outlined` / `AppButton.primary`.
+- `lib/features/dashboard/widgets/esg_audit_simulator_sheet.dart`: Migrated modal sheet chrome onto `AppBottomSheet` (`scrollable: false` + `Flexible(ListView)`), `AppDropdownField`, semantic `AppCard` checklist items, `AppBadge`, and `AppButton.primary`, with `Expanded`/`Flexible` guards eliminating compact-viewport overflow.
+- `test/design_system_test.dart`: Added `Screen 6 - DashboardScreen & ESG Readiness Sheet render on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`17.0s`).
+- `flutter test`: **90 / 90 passed** (`test/dashboard_test.dart` 3/3, `test/phase11_real_truth_test.dart` 4/4, `test/design_system_test.dart` 7/7, and all 76 remaining tests).
+
+---
+
+## [Data-Sync Stability Fix] — Net Emissions Fluctuation & Snapshot Sync (2026-12-09)
+
+### Fixed
+- **Root-cause fix for Net CO₂e jumping up/down mid-load or when clicking tabs:**
+  - `lib/app/main_navigation_shell.dart`: Fixed missed post-splash workspace sync — `SplashScreen` already initializes `WorkspaceProvider` before `MainNavigationShell` mounts, so `_workspaceProvider.syncWithAuth` returned early without firing `_onWorkspaceUpdated`, leaving all 8 category providers (`Vehicle`..`Waste`), `CalculationSnapshotProvider`, and `DashboardProvider` empty (showing only the `8.08 tCO₂e` student paper baseline until each Calculator tab was clicked manually). `MainNavigationShell.initState` and `_initSessionAndWorkspace` now trigger `_onWorkspaceUpdated()` immediately whenever `hasActiveWorkspace` is true.
+  - `lib/features/dashboard/screens/dashboard_screen.dart`, `lib/features/calculator/widgets/docked_summary_bar.dart`, & `lib/features/calculator/widgets/final_summary_tab.dart`: Removed the `data.isEmpty` gate from Dashboard's initial spinner (which skipped loading whenever student paper baseline `> 0`) and added clean initial-sync loading states in `DockedSummaryBar` (`Syncing...`) and `FinalSummaryTab` so `8.08 tCO₂e` never flashes before DB data arrives.
+  - `lib/features/institutions/providers/workspace_provider.dart` & all 8 category providers (`vehicle`, `energy`, `generator`, `lpg`, `paper`, `solar`, `tree`, `waste`): Added `_isLoading` early-return guards in `syncWithWorkspace` / `syncWithAuth` and `targetInst`/`targetPeriod` verification before committing async fetch results, eliminating overlapping resets that wiped `_items` while Supabase queries were still in flight.
+  - `lib/features/calculator/providers/calculation_snapshot_provider.dart` & `lib/features/dashboard/providers/dashboard_provider.dart`: Added `areCategoriesReady`, `stableLiveOrSavedSnapshot`, and `DashboardProvider.updateCachedSnapshot` so Dashboard, Docked Summary Bar, Final Summary, and ESG Readiness hold the persisted snapshot steadily until all readable categories finish fetching instead of fluctuating between offsets-first (low/negative) and emissions (high).
+  - Automatic debounced DB sync (`scheduleAutoSync`): Creating, updating, or deleting any activity row—or toggling the Student Paper Baseline—now automatically recomputes and persists `calculation_snapshots` in Supabase and refreshes Dashboard's snapshot cache.
+- `test/emission_calculation_test.dart`: Verified `areCategoriesReady` and `scheduleAutoSync` guards (`hasLoaded == false` when uninitialized).
+
+### Testing
+- `flutter analyze`: **No issues found** (`67.2s`).
+- `flutter test`: **90 / 90 passed** (`All tests passed!`).
+

@@ -64,8 +64,19 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
       ]),
       builder: (context, _) {
         final hasWorkspace = _workspace.hasActiveWorkspace;
-        final CalculationSnapshot? live =
-            hasWorkspace ? _snapshotProvider.computeLiveSnapshot(_workspace) : null;
+        final categoriesReady =
+            _snapshotProvider.areCategoriesReady(_workspace);
+        if (hasWorkspace && !categoriesReady && !_snapshotProvider.hasLoaded) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+        final CalculationSnapshot? live = hasWorkspace
+            ? _snapshotProvider.stableLiveOrSavedSnapshot(_workspace)
+            : null;
         final saved = hasWorkspace ? _snapshotProvider.savedSnapshot : null;
 
         final institutionLabel = hasWorkspace
@@ -82,6 +93,7 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
         final double perSqm = live?.perSqmKg ?? _engine.perSqmKg;
         final bool isCarbonNegative = net < 0;
         final bool hasUnsavedDelta = hasWorkspace &&
+            categoriesReady &&
             live != null &&
             saved != null &&
             (saved.netTons - live.netTons).abs() > 0.001;
@@ -429,7 +441,10 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                         onChanged: _workspace.activeRole == 'viewer'
                             ? null
                             : (val) => _snapshotProvider
-                                .setIncludeStudentPaperBaseline(val),
+                                .setIncludeStudentPaperBaseline(
+                                  val,
+                                  workspace: _workspace,
+                                ),
                       ),
                     ),
                     if (saved != null) ...[

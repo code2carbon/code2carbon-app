@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../../core/services/supabase_service.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
 import '../../institutions/providers/workspace_provider.dart';
+import '../../members/models/member_models.dart';
 import '../models/calculation_snapshot_model.dart';
 import '../providers/energy_provider.dart';
 import '../providers/generator_provider.dart';
@@ -31,14 +34,34 @@ class CalculationSnapshotProvider extends ChangeNotifier {
   CalculationSnapshot? _savedSnapshot;
   bool _includeStudentPaperBaseline = true;
   bool _isLoading = false;
+  bool _hasLoaded = false;
   bool _isRecomputing = false;
   String? _errorMessage;
+  Timer? _autoSyncTimer;
 
   CalculationSnapshot? get savedSnapshot => _savedSnapshot;
   bool get includeStudentPaperBaseline => _includeStudentPaperBaseline;
   bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
   bool get isRecomputing => _isRecomputing;
   String? get errorMessage => _errorMessage;
+
+  /// Returns true once all category ledgers readable by the current role
+  /// have completed their initial fetch for the active workspace & period.
+  bool areCategoriesReady(WorkspaceProvider workspace) {
+    if (!workspace.hasActiveWorkspace) return true;
+    final checks = <bool>[
+      !workspace.canView(AppModule.vehicles) || VehicleProvider().hasLoaded,
+      !workspace.canView(AppModule.energy) || EnergyProvider().hasLoaded,
+      !workspace.canView(AppModule.generators) || GeneratorProvider().hasLoaded,
+      !workspace.canView(AppModule.lpg) || LpgProvider().hasLoaded,
+      !workspace.canView(AppModule.paper) || PaperProvider().hasLoaded,
+      !workspace.canView(AppModule.solar) || SolarProvider().hasLoaded,
+      !workspace.canView(AppModule.trees) || TreeProvider().hasLoaded,
+      !workspace.canView(AppModule.waste) || WasteProvider().hasLoaded,
+    ];
+    return checks.every((ready) => ready);
+  }
 
   /// Computes a live inventory snapshot across all 8 loaded category providers
   /// using the verified Phase 7 calculation methodology.
@@ -63,10 +86,28 @@ class CalculationSnapshotProvider extends ChangeNotifier {
     );
   }
 
-  void setIncludeStudentPaperBaseline(bool include) {
+  /// Returns the persisted DB snapshot while staggered category fetches are still
+  /// settling so Net values never flicker negative/positive mid-load, then uses
+  /// the live computation once all accessible categories are loaded.
+  CalculationSnapshot stableLiveOrSavedSnapshot(WorkspaceProvider workspace) {
+    if (workspace.hasActiveWorkspace &&
+        !areCategoriesReady(workspace) &&
+        _savedSnapshot != null) {
+      return _savedSnapshot!;
+    }
+    return computeLiveSnapshot(workspace);
+  }
+
+  void setIncludeStudentPaperBaseline(
+    bool include, {
+    WorkspaceProvider? workspace,
+  }) {
     if (_includeStudentPaperBaseline == include) return;
     _includeStudentPaperBaseline = include;
     notifyListeners();
+    if (workspace != null) {
+      scheduleAutoSync(workspace);
+    }
   }
 
   Future<void> syncWithWorkspace(WorkspaceProvider workspace) async {
@@ -76,7 +117,8 @@ class CalculationSnapshotProvider extends ChangeNotifier {
     if (instId == null || periodId == null) {
       if (_boundInstitutionId != null ||
           _boundPeriodId != null ||
-          _savedSnapshot != null) {
+          _savedSnapshot != null ||
+          _hasLoaded) {
         reset();
       }
       return;
@@ -84,22 +126,27 @@ class CalculationSnapshotProvider extends ChangeNotifier {
 
     if (_boundInstitutionId == instId &&
         _boundPeriodId == periodId &&
-        _savedSnapshot != null) {
+        (_hasLoaded || _isLoading)) {
       return;
     }
 
+    _autoSyncTimer?.cancel();
     _boundInstitutionId = instId;
     _boundPeriodId = periodId;
     _savedSnapshot = null;
+    _hasLoaded = false;
     await loadLatest();
   }
 
   Future<void> loadLatest() async {
-    final instId = _boundInstitutionId;
-    final periodId = _boundPeriodId;
-    if (instId == null || periodId == null || !SupabaseService.isInitialized) {
+    final targetInst = _boundInstitutionId;
+    final targetPeriod = _boundPeriodId;
+    if (targetInst == null ||
+        targetPeriod == null ||
+        !SupabaseService.isInitialized) {
       return;
     }
+    if (_isLoading) return;
 
     _isLoading = true;
     _errorMessage = null;
@@ -107,19 +154,48 @@ class CalculationSnapshotProvider extends ChangeNotifier {
 
     try {
       final fetched = await _repository.fetchLatest(
-        institutionId: instId,
-        reportingPeriodId: periodId,
+        institutionId: targetInst,
+        reportingPeriodId: targetPeriod,
       );
+      if (_boundInstitutionId != targetInst ||
+          _boundPeriodId != targetPeriod) {
+        return;
+      }
       _savedSnapshot = fetched;
+      _hasLoaded = true;
       if (fetched != null) {
         _includeStudentPaperBaseline = fetched.includeStudentPaperBaseline;
+        DashboardProvider().updateCachedSnapshot(fetched);
       }
     } catch (e) {
-      _errorMessage = ActivityRepositoryBase.mapErrorMessage(e);
+      if (_boundInstitutionId == targetInst &&
+          _boundPeriodId == targetPeriod) {
+        _errorMessage = ActivityRepositoryBase.mapErrorMessage(e);
+        _hasLoaded = true;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Schedules a debounced server-side `recompute_calculation_snapshot` sync after
+  /// activity mutations so persisted snapshots and Dashboard stay in sync automatically.
+  void scheduleAutoSync(WorkspaceProvider workspace) {
+    final instId = workspace.activeInstitutionId;
+    final period = workspace.activePeriod;
+    if (!SupabaseService.isInitialized ||
+        instId == null ||
+        period == null ||
+        period.status == 'closed' ||
+        workspace.activeRole == 'viewer') {
+      return;
+    }
+
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = Timer(const Duration(milliseconds: 350), () {
+      recomputeAndSaveSnapshot(workspace);
+    });
   }
 
   Future<({bool success, String? message, CalculationSnapshot? snapshot})>
@@ -151,7 +227,11 @@ class CalculationSnapshotProvider extends ChangeNotifier {
         reportingPeriodId: periodId,
         includeStudentPaperBaseline: _includeStudentPaperBaseline,
       );
-      _savedSnapshot = saved;
+      if (_boundInstitutionId == instId && _boundPeriodId == periodId) {
+        _savedSnapshot = saved;
+        _hasLoaded = true;
+      }
+      DashboardProvider().updateCachedSnapshot(saved);
       _isRecomputing = false;
       notifyListeners();
       return (
@@ -170,14 +250,16 @@ class CalculationSnapshotProvider extends ChangeNotifier {
   }
 
   void reset() {
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
     _boundInstitutionId = null;
     _boundPeriodId = null;
     _savedSnapshot = null;
     _includeStudentPaperBaseline = true;
     _isLoading = false;
+    _hasLoaded = false;
     _isRecomputing = false;
     _errorMessage = null;
     notifyListeners();
   }
 }
-

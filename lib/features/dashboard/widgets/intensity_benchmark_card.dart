@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../models/dashboard_data_model.dart';
 
 class IntensityBenchmarkCard extends StatelessWidget {
@@ -17,136 +19,107 @@ class IntensityBenchmarkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Intensity Benchmarks',
-                        style: AppTypography.titleMedium.copyWith(fontSize: 16)),
-                    const SizedBox(height: 2),
-                    Text('Normalized per-capita & spatial metrics',
-                        style: AppTypography.bodySmall),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.star_rounded,
-                        color: AppColors.primaryDark, size: 14),
-                    const SizedBox(width: 4),
                     Text(
-                      data.esgGrade,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryDark,
-                      ),
+                      'Intensity Benchmarks',
+                      style: AppTypography.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Normalized per-capita & spatial metrics',
+                      style: AppTypography.bodySmall,
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          Row(
-            children: [
-              Expanded(
-                child: _MetricBox(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Per-Capita Carbon',
-                  value: '${data.perCapitaTons.toStringAsFixed(2)} t',
-                  subtitle: '${data.totalPopulation} total population',
-                  color: AppColors.secondary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _MetricBox(
-                  icon: Icons.apartment_rounded,
-                  label: 'Spatial Density',
-                  value: '${data.perSqmKg.toStringAsFixed(1)} kg',
-                  subtitle: '${data.builtUpAreaSqm.toStringAsFixed(0)} m² built area',
-                  color: AppColors.primary,
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: AppBadge(
+                  label: data.esgGrade,
+                  icon: Icons.star_rounded,
+                  tone: AppBadgeTone.primary,
                 ),
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.md + 2),
 
-          const SizedBox(height: 18),
-
-          // Action row
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onOpenAuditSimulator,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: const BorderSide(color: AppColors.secondary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.verified_outlined,
-                      size: 18, color: AppColors.secondary),
-                  label: const Text(
-                    'ESG Simulator',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.secondary,
-                    ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _MetricBox(
+                    icon: Icons.person_outline_rounded,
+                    label: 'Per-Capita Carbon',
+                    value: '${data.perCapitaTons.toStringAsFixed(2)} t',
+                    subtitle: '${data.totalPopulation} total population',
+                    color: AppColors.secondary,
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: onOpenCalculator,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.calculate_rounded, size: 18),
-                  label: const Text(
-                    'Ledger Math',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _MetricBox(
+                    icon: Icons.apartment_rounded,
+                    label: 'Spatial Density',
+                    value: '${data.perSqmKg.toStringAsFixed(1)} kg',
+                    subtitle:
+                        '${data.builtUpAreaSqm.toStringAsFixed(0)} m² built area',
+                    color: AppColors.primary,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.md + 2),
+
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stackButtons = constraints.maxWidth < 310;
+              final esgBtn = AppButton.outlined(
+                label: 'ESG Simulator',
+                icon: Icons.verified_outlined,
+                expand: true,
+                onPressed: onOpenAuditSimulator,
+              );
+              final ledgerBtn = AppButton.primary(
+                label: 'Ledger Math',
+                icon: Icons.calculate_rounded,
+                onPressed: onOpenCalculator,
+              );
+
+              if (stackButtons) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    esgBtn,
+                    const SizedBox(height: AppSpacing.sm),
+                    ledgerBtn,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: esgBtn),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: ledgerBtn),
+                ],
+              );
+            },
           ),
         ],
-      ),
-    );
+      );
   }
 }
 
@@ -167,26 +140,24 @@ class _MetricBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.lightBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
+    return AppCard(
+      backgroundColor: AppColors.cardBg,
+      padding: const EdgeInsets.all(AppSpacing.md - 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
+              Icon(icon, size: 17, color: color),
+              const SizedBox(width: AppSpacing.xs - 2),
               Expanded(
                 child: Text(
                   label,
-                  style: AppTypography.bodySmall.copyWith(
+                  style: AppTypography.meta.copyWith(
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    fontSize: 11,
+                    color: AppColors.textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -194,23 +165,19 @@ class _MetricBox extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             value,
             style: AppTypography.displaySmall.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: AppColors.dark,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 10,
-              color: AppColors.textMuted,
-            ),
-            maxLines: 1,
+            style: AppTypography.meta,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ],

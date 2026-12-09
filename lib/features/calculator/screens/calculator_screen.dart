@@ -78,8 +78,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         workspace.activeInstitution != null &&
         workspace.activePeriod != null) {
       final snapProvider = CalculationSnapshotProvider();
-      final snap = snapProvider.savedSnapshot ??
-          snapProvider.computeLiveSnapshot(workspace);
+      final snap = snapProvider.areCategoriesReady(workspace)
+          ? snapProvider.computeLiveSnapshot(workspace)
+          : (snapProvider.savedSnapshot ??
+              snapProvider.computeLiveSnapshot(workspace));
       csvData = WorkspaceCsvExporter.generateCsv(
         institution: workspace.activeInstitution!,
         period: workspace.activePeriod!,

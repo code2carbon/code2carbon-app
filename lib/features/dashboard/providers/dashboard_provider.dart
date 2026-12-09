@@ -29,16 +29,29 @@ class DashboardProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   Map<String, CalculationSnapshot> get snapshotsByPeriod => _snapshotsByPeriod;
 
+  /// Updates the cached period snapshot immediately when CalculationSnapshotProvider
+  /// loads or recomputes a snapshot, preventing stale cross-tab drift.
+  void updateCachedSnapshot(CalculationSnapshot snapshot) {
+    if (_boundInstitutionId != snapshot.institutionId) return;
+    _snapshotsByPeriod = {
+      ..._snapshotsByPeriod,
+      snapshot.reportingPeriodId: snapshot,
+    };
+    notifyListeners();
+  }
+
   Future<void> syncWithWorkspace(WorkspaceProvider workspace) async {
     final instId = workspace.activeInstitutionId;
     if (instId == null) {
-      if (_boundInstitutionId != null || _snapshotsByPeriod.isNotEmpty) {
+      if (_boundInstitutionId != null ||
+          _snapshotsByPeriod.isNotEmpty ||
+          _hasLoaded) {
         reset();
       }
       return;
     }
 
-    if (_boundInstitutionId == instId && _hasLoaded) {
+    if (_boundInstitutionId == instId && (_hasLoaded || _isLoading)) {
       return;
     }
 
@@ -49,20 +62,24 @@ class DashboardProvider extends ChangeNotifier {
   }
 
   Future<void> loadSnapshots() async {
-    final instId = _boundInstitutionId;
-    if (instId == null || !SupabaseService.isInitialized) return;
+    final targetInst = _boundInstitutionId;
+    if (targetInst == null || !SupabaseService.isInitialized) return;
+    if (_isLoading) return;
 
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _snapshotsByPeriod =
-          await _repository.fetchSnapshotsByInstitution(instId);
+      final fetched = await _repository.fetchSnapshotsByInstitution(targetInst);
+      if (_boundInstitutionId != targetInst) return;
+      _snapshotsByPeriod = fetched;
       _hasLoaded = true;
     } catch (e) {
-      _errorMessage = e.toString();
-      _hasLoaded = true;
+      if (_boundInstitutionId == targetInst) {
+        _errorMessage = e.toString();
+        _hasLoaded = true;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -89,18 +106,20 @@ class DashboardProvider extends ChangeNotifier {
     final activePeriod = workspace.activePeriod;
     final periodId = activePeriod?.id;
 
-    // Prefer live inventory computation (matches all open changes), while noting saved snapshot state.
-    final live = snapshotProvider.computeLiveSnapshot(workspace);
     final savedActive = snapshotProvider.savedSnapshot ??
         (periodId != null ? _snapshotsByPeriod[periodId] : null);
+    final categoriesReady = snapshotProvider.areCategoriesReady(workspace);
+    final live = snapshotProvider.computeLiveSnapshot(workspace);
 
-    final useSavedOnly = live.grossEmissionsKg == 0 &&
-        live.totalOffsetsKg == 0 &&
+    // Wait for all accessible category providers to finish before switching away from
+    // the persisted DB snapshot so staggered network arrivals never swing Net up/down.
+    final useSavedFallback = (!categoriesReady ||
+            (live.grossEmissionsKg == 0 && live.totalOffsetsKg == 0)) &&
         savedActive != null;
-    final effectiveSnapshot = useSavedOnly ? savedActive : live;
+    final effectiveSnapshot = useSavedFallback ? savedActive : live;
 
     final isPersistedAndSynced = savedActive != null &&
-        (useSavedOnly ||
+        (useSavedFallback ||
             (savedActive.netEmissionsKg - live.netEmissionsKg).abs() < 0.01);
 
     // Find immediately preceding reporting period for YoY / comparison metrics.
@@ -142,4 +161,3 @@ class DashboardProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-

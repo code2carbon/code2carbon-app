@@ -44,12 +44,16 @@ class DockedSummaryBar extends StatelessWidget {
         engine,
       ]),
       builder: (context, _) {
+        final bool isInitialSync = workspace.hasActiveWorkspace &&
+            !snapshotProvider.areCategoriesReady(workspace) &&
+            !snapshotProvider.hasLoaded;
+
         final double gross;
         final double offsets;
         final double net;
 
         if (workspace.hasActiveWorkspace) {
-          final live = snapshotProvider.computeLiveSnapshot(workspace);
+          final live = snapshotProvider.stableLiveOrSavedSnapshot(workspace);
           gross = live.grossTons;
           offsets = live.offsetsTons;
           net = live.netTons;
@@ -91,13 +95,17 @@ class DockedSummaryBar extends StatelessWidget {
                       Row(
                         children: [
                           _MiniTag(
-                            label: 'Gross ${gross.toStringAsFixed(2)}t',
+                            label: isInitialSync
+                                ? 'Gross Syncing...'
+                                : 'Gross ${gross.toStringAsFixed(2)}t',
                             bgColor: const Color(0xFFF1F5F9),
                             textColor: const Color(0xFF475569),
                           ),
                           const SizedBox(width: 6),
                           _MiniTag(
-                            label: '-${offsets.toStringAsFixed(2)}t offset',
+                            label: isInitialSync
+                                ? 'Offsets ...'
+                                : '-${offsets.toStringAsFixed(2)}t offset',
                             bgColor: const Color(0xFFF0FDF4),
                             textColor: const Color(0xFF16A34A),
                           ),
@@ -120,15 +128,19 @@ class DockedSummaryBar extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              workspace.hasActiveWorkspace
-                                  ? '${net.toStringAsFixed(2)} tCO₂e'
-                                  : '${net.toStringAsFixed(2)} tCO₂e/yr',
+                              isInitialSync
+                                  ? 'Syncing...'
+                                  : (workspace.hasActiveWorkspace
+                                      ? '${net.toStringAsFixed(2)} tCO₂e'
+                                      : '${net.toStringAsFixed(2)} tCO₂e/yr'),
                               style: GoogleFonts.inter(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,
-                                color: isNegative
-                                    ? const Color(0xFF059669)
-                                    : const Color(0xFF0F172A),
+                                color: isInitialSync
+                                    ? AppColors.textSecondary
+                                    : (isNegative
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF0F172A)),
                                 letterSpacing: -0.3,
                               ),
                             ),

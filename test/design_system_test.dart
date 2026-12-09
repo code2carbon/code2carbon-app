@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:code2carbon/app/theme/app_theme.dart';
 import 'package:code2carbon/features/auth/widgets/auth_modal_sheet.dart';
+import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
 import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
 import 'package:code2carbon/features/institutions/widgets/workspace_switcher_sheet.dart';
@@ -264,6 +265,32 @@ void main() {
       find.text('Pimpri Chinchwad College Of Engineering, Nigdi'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'Screen 6 - DashboardScreen & ESG Readiness Sheet render on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: DashboardScreen(onNavigateToCalculator: () {}),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Carbon Intelligence Hub'), findsOneWidget);
+    expect(find.text('Emissions by Scope'), findsOneWidget);
+
+    final simFinder = find.text('ESG Simulator');
+    await tester.ensureVisible(simFinder);
+    await tester.tap(simFinder);
+    await tester.pump();
+
+    expect(find.text('ESG Audit Readiness & Verification'), findsOneWidget);
+    expect(find.text('Audit Readiness Checklist'), findsOneWidget);
   });
 }
 

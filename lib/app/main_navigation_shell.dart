@@ -53,12 +53,18 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     super.initState();
     _authProvider.addListener(_onAuthStateUpdated);
     _workspaceProvider.addListener(_onWorkspaceUpdated);
+    if (_workspaceProvider.hasActiveWorkspace) {
+      _onWorkspaceUpdated();
+    }
     _initSessionAndWorkspace();
   }
 
   Future<void> _initSessionAndWorkspace() async {
     await _authProvider.init();
     await _workspaceProvider.syncWithAuth(_authProvider);
+    if (mounted && _workspaceProvider.hasActiveWorkspace) {
+      _onWorkspaceUpdated();
+    }
   }
 
   @override
@@ -188,10 +194,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   void _showEsgAuditModal() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AppBottomSheet.show<void>(
+      context,
       builder: (context) => const EsgAuditSimulatorSheet(),
     );
   }

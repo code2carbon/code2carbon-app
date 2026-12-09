@@ -6,6 +6,7 @@ import '../../members/models/member_models.dart';
 import '../models/tree_activity_model.dart';
 import '../repositories/activity_repository_base.dart';
 import '../repositories/tree_repository.dart';
+import 'calculation_snapshot_provider.dart';
 
 /// Workspace-scoped provider for `tree_activities` CRUD with permission checks.
 class TreeProvider extends ChangeNotifier {
@@ -43,7 +44,8 @@ class TreeProvider extends ChangeNotifier {
         !workspace.canView(AppModule.trees)) {
       if (_boundInstitutionId != null ||
           _boundPeriodId != null ||
-          _items.isNotEmpty) {
+          _items.isNotEmpty ||
+          _hasLoaded) {
         reset();
       }
       return;
@@ -51,7 +53,7 @@ class TreeProvider extends ChangeNotifier {
 
     if (_boundInstitutionId == instId &&
         _boundPeriodId == periodId &&
-        _hasLoaded) {
+        (_hasLoaded || _isLoading)) {
       return;
     }
 
@@ -63,25 +65,36 @@ class TreeProvider extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    final instId = _boundInstitutionId;
-    final periodId = _boundPeriodId;
-    if (instId == null || periodId == null || !SupabaseService.isInitialized) {
+    final targetInst = _boundInstitutionId;
+    final targetPeriod = _boundPeriodId;
+    if (targetInst == null ||
+        targetPeriod == null ||
+        !SupabaseService.isInitialized) {
       return;
     }
+    if (_isLoading) return;
 
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _items = await _repository.fetchByPeriod(
-        institutionId: instId,
-        reportingPeriodId: periodId,
+      final fetched = await _repository.fetchByPeriod(
+        institutionId: targetInst,
+        reportingPeriodId: targetPeriod,
       );
+      if (_boundInstitutionId != targetInst ||
+          _boundPeriodId != targetPeriod) {
+        return;
+      }
+      _items = fetched;
       _hasLoaded = true;
     } catch (e) {
-      _errorMessage = ActivityRepositoryBase.mapErrorMessage(e);
-      _hasLoaded = true;
+      if (_boundInstitutionId == targetInst &&
+          _boundPeriodId == targetPeriod) {
+        _errorMessage = ActivityRepositoryBase.mapErrorMessage(e);
+        _hasLoaded = true;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -123,6 +136,7 @@ class TreeProvider extends ChangeNotifier {
       _items = [created, ..._items];
       _isSaving = false;
       notifyListeners();
+      CalculationSnapshotProvider().scheduleAutoSync(workspace);
       return (success: true, message: 'Tree grove saved to database.');
     } catch (e) {
       final msg = ActivityRepositoryBase.mapErrorMessage(e);
@@ -162,6 +176,7 @@ class TreeProvider extends ChangeNotifier {
       _items = _items.map((item) => item.id == id ? updated : item).toList();
       _isSaving = false;
       notifyListeners();
+      CalculationSnapshotProvider().scheduleAutoSync(workspace);
       return (success: true, message: 'Tree grove updated.');
     } catch (e) {
       final msg = ActivityRepositoryBase.mapErrorMessage(e);
@@ -194,6 +209,7 @@ class TreeProvider extends ChangeNotifier {
       _items = _items.where((item) => item.id != id).toList();
       _isSaving = false;
       notifyListeners();
+      CalculationSnapshotProvider().scheduleAutoSync(workspace);
       return (success: true, message: 'Tree grove deleted.');
     } catch (e) {
       final msg = ActivityRepositoryBase.mapErrorMessage(e);

@@ -310,6 +310,13 @@ void main() {
     expect(find.text('NET CARBON FOOTPRINT'), findsOneWidget);
     expect(find.text('Verified Calculation Snapshot'), findsOneWidget);
     expect(find.text('View Summary'), findsOneWidget);
+
+    expect(
+      snapshotProvider.areCategoriesReady(WorkspaceProvider()),
+      isTrue,
+    );
+    snapshotProvider.scheduleAutoSync(WorkspaceProvider());
+    expect(snapshotProvider.hasLoaded, isFalse);
   });
 }
 

@@ -6,6 +6,7 @@ import '../../members/models/member_models.dart';
 import '../models/energy_activity_model.dart';
 import '../repositories/activity_repository_base.dart';
 import '../repositories/energy_repository.dart';
+import 'calculation_snapshot_provider.dart';
 
 /// Workspace-scoped provider for `energy_activities` CRUD with permission checks.
 class EnergyProvider extends ChangeNotifier {
@@ -46,7 +47,8 @@ class EnergyProvider extends ChangeNotifier {
         !workspace.canView(AppModule.energy)) {
       if (_boundInstitutionId != null ||
           _boundPeriodId != null ||
-          _items.isNotEmpty) {
+          _items.isNotEmpty ||
+          _hasLoaded) {
         reset();
       }
       return;
@@ -54,7 +56,7 @@ class EnergyProvider extends ChangeNotifier {
 
     if (_boundInstitutionId == instId &&
         _boundPeriodId == periodId &&
-        _hasLoaded) {
+        (_hasLoaded || _isLoading)) {
       return;
     }
 
@@ -66,25 +68,36 @@ class EnergyProvider extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    final instId = _boundInstitutionId;
-    final periodId = _boundPeriodId;
-    if (instId == null || periodId == null || !SupabaseService.isInitialized) {
+    final targetInst = _boundInstitutionId;
+    final targetPeriod = _boundPeriodId;
+    if (targetInst == null ||
+        targetPeriod == null ||
+        !SupabaseService.isInitialized) {
       return;
     }
+    if (_isLoading) return;
 
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _items = await _repository.fetchByPeriod(
-        institutionId: instId,
-        reportingPeriodId: periodId,
+      final fetched = await _repository.fetchByPeriod(
+        institutionId: targetInst,
+        reportingPeriodId: targetPeriod,
       );
+      if (_boundInstitutionId != targetInst ||
+          _boundPeriodId != targetPeriod) {
+        return;
+      }
+      _items = fetched;
       _hasLoaded = true;
     } catch (e) {
-      _errorMessage = ActivityRepositoryBase.mapErrorMessage(e);
-      _hasLoaded = true;
+      if (_boundInstitutionId == targetInst &&
+          _boundPeriodId == targetPeriod) {
+        _errorMessage = ActivityRepositoryBase.mapErrorMessage(e);
+        _hasLoaded = true;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -131,6 +144,7 @@ class EnergyProvider extends ChangeNotifier {
       _items = [created, ..._items];
       _isSaving = false;
       notifyListeners();
+      CalculationSnapshotProvider().scheduleAutoSync(workspace);
       return (success: true, message: 'Energy meter record saved to database.');
     } catch (e) {
       final msg = ActivityRepositoryBase.mapErrorMessage(e);
@@ -175,6 +189,7 @@ class EnergyProvider extends ChangeNotifier {
       _items = _items.map((item) => item.id == id ? updated : item).toList();
       _isSaving = false;
       notifyListeners();
+      CalculationSnapshotProvider().scheduleAutoSync(workspace);
       return (success: true, message: 'Energy meter record updated.');
     } catch (e) {
       final msg = ActivityRepositoryBase.mapErrorMessage(e);
@@ -207,6 +222,7 @@ class EnergyProvider extends ChangeNotifier {
       _items = _items.where((item) => item.id != id).toList();
       _isSaving = false;
       notifyListeners();
+      CalculationSnapshotProvider().scheduleAutoSync(workspace);
       return (success: true, message: 'Energy meter record deleted.');
     } catch (e) {
       final msg = ActivityRepositoryBase.mapErrorMessage(e);

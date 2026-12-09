@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../attachments/models/attachment_model.dart';
 import '../../attachments/providers/attachment_provider.dart';
 import '../../calculator/models/calculation_snapshot_model.dart';
@@ -101,7 +103,8 @@ class _EsgAuditSimulatorSheetState extends State<EsgAuditSimulatorSheet> {
         ),
         const _AuditCheckItem(
           title: 'Cloud Snapshot & Evidence Persistence',
-          detail: 'Sign in and select a workspace to persist DB snapshots & evidence',
+          detail:
+              'Sign in and select a workspace to persist DB snapshots & evidence',
           passed: false,
         ),
       ];
@@ -124,7 +127,8 @@ class _EsgAuditSimulatorSheetState extends State<EsgAuditSimulatorSheet> {
         WasteProvider().items.length;
 
     final attachments = AttachmentProvider().items;
-    final hasLogo = AttachmentProvider().latestAssetForKind(AttachmentKind.logo) != null;
+    final hasLogo =
+        AttachmentProvider().latestAssetForKind(AttachmentKind.logo) != null;
     final hasSavedSnap = _snapshotProvider.savedSnapshot != null;
     final reports = ReportProvider().reports;
 
@@ -178,8 +182,7 @@ class _EsgAuditSimulatorSheetState extends State<EsgAuditSimulatorSheet> {
       builder: (context, _) {
         final hasWorkspace = _workspace.hasActiveWorkspace;
         final CalculationSnapshot? snap = hasWorkspace
-            ? (_snapshotProvider.savedSnapshot ??
-                _snapshotProvider.computeLiveSnapshot(_workspace))
+            ? _snapshotProvider.stableLiveOrSavedSnapshot(_workspace)
             : null;
 
         final totalNum =
@@ -188,7 +191,8 @@ class _EsgAuditSimulatorSheetState extends State<EsgAuditSimulatorSheet> {
             (name: 'University Campus', value: 120.00);
 
         final diffPct = benchmark.value > 0
-            ? ((totalNum - benchmark.value).abs() / benchmark.value * 100).round()
+            ? ((totalNum - benchmark.value).abs() / benchmark.value * 100)
+                .round()
             : 0;
         final isBelow = totalNum <= benchmark.value;
         final indexText =
@@ -198,284 +202,195 @@ class _EsgAuditSimulatorSheetState extends State<EsgAuditSimulatorSheet> {
         final checks = _buildChecks(snap);
         final passedCount = checks.where((c) => c.passed).length;
 
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.85,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Row(
+        return AppBottomSheet(
+          title: 'ESG Audit Readiness & Verification',
+          subtitle: hasWorkspace
+              ? 'Live check against Supabase records & snapshots'
+              : 'Guest Preview · ISO 14064-1 & GHG Protocol',
+          scrollable: false,
+          child: Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              children: [
+                // Peer Sector Benchmark Card
+              AppCard(
+                backgroundColor: AppColors.lightBg,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondaryLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.verified_outlined,
-                        color: AppColors.secondary,
-                      ),
+                    AppDropdownField<String>(
+                      label: 'Peer Sector Benchmark Comparison',
+                      prefixIcon: Icons.compare_arrows_rounded,
+                      value: _selectedSector,
+                      items: ApiConstants.peerBenchmarks.entries.map((entry) {
+                        return DropdownMenuItem<String>(
+                          value: entry.key,
+                          child: Text(
+                            '${entry.value.name} (${entry.value.value.toStringAsFixed(1)} tCO₂e)',
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedSector = val);
+                        }
+                      },
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ESG Audit Readiness & Verification',
-                            style: AppTypography.titleMedium,
-                          ),
-                          Text(
-                            hasWorkspace
-                                ? 'Live check against Supabase records & snapshots'
-                                : 'Guest Preview • ISO 14064-1 & GHG Protocol',
-                            style: AppTypography.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightBg,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.borderSubtle),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Peer Sector Benchmark Comparison',
-                            style: AppTypography.labelLarge.copyWith(fontSize: 13),
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField<String>(
-                            value: _selectedSector,
-                            decoration: InputDecoration(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            items: ApiConstants.peerBenchmarks.entries.map((entry) {
-                              return DropdownMenuItem<String>(
-                                value: entry.key,
-                                child: Text(
-                                  '${entry.value.name} (${entry.value.value.toStringAsFixed(1)} tCO₂e)',
-                                  style: AppTypography.bodyMedium,
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedSector = val);
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Verified Net Footprint',
-                                    style: AppTypography.bodySmall,
-                                  ),
-                                  Text(
-                                    '${totalNum.toStringAsFixed(2)} tCO₂e',
-                                    style: AppTypography.titleMedium,
-                                  ),
-                                ],
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    'Peer Variance',
-                                    style: AppTypography.bodySmall,
-                                  ),
-                                  Text(
-                                    indexText,
-                                    style: AppTypography.titleMedium.copyWith(
-                                      color: indexColor,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
+                    const SizedBox(height: AppSpacing.md),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Audit Readiness Checklist',
-                          style: AppTypography.titleMedium.copyWith(fontSize: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Verified Net Footprint',
+                                style: AppTypography.bodySmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${totalNum.toStringAsFixed(2)} tCO₂e',
+                                style: AppTypography.titleMedium,
+                              ),
+                            ],
+                          ),
                         ),
-                        Text(
-                          '$passedCount / ${checks.length} Passed',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: passedCount == checks.length
-                                ? AppColors.primaryDark
-                                : AppColors.textMuted,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'Peer Variance',
+                                style: AppTypography.bodySmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                indexText,
+                                style: AppTypography.titleMedium.copyWith(
+                                  color: indexColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                textAlign: TextAlign.end,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
 
-                    for (final item in checks)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: item.passed
-                              ? const Color(0xFFECFDF5)
-                              : const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: item.passed
-                                ? const Color(0xFFA7F3D0)
-                                : const Color(0xFFFDE68A),
-                          ),
-                        ),
-                        child: Row(
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Audit Readiness Checklist',
+                      style: AppTypography.labelLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: AppBadge(
+                      label: '$passedCount / ${checks.length} Passed',
+                      tone: passedCount == checks.length
+                          ? AppBadgeTone.success
+                          : AppBadgeTone.neutral,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              for (final item in checks) ...[
+                AppCard(
+                  backgroundColor: item.passed
+                      ? AppColors.primaryLight
+                      : const Color(0xFFFFFBEB),
+                  borderColor: item.passed
+                      ? AppColors.primary.withValues(alpha: 0.25)
+                      : AppColors.warning.withValues(alpha: 0.45),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        item.passed
+                            ? Icons.check_circle_rounded
+                            : Icons.info_outline_rounded,
+                        size: 20,
+                        color: item.passed
+                            ? AppColors.success
+                            : AppColors.warning,
+                      ),
+                      const SizedBox(width: AppSpacing.sm - 2),
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              item.passed
-                                  ? Icons.check_circle_rounded
-                                  : Icons.info_outline_rounded,
-                              size: 20,
-                              color: item.passed
-                                  ? const Color(0xFF059669)
-                                  : const Color(0xFFD97706),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: AppColors.dark,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    item.detail,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                            Text(
+                              item.title,
+                              style: AppTypography.labelLarge.copyWith(
+                                fontSize: 13.5,
                               ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.detail,
+                              style: AppTypography.bodySmall,
                             ),
                           ],
                         ),
                       ),
-
-                    if (_statusMessage != null) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _statusIsError
-                              ? const Color(0xFFFEF2F2)
-                              : const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _statusMessage!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _statusIsError
-                                ? const Color(0xFF991B1B)
-                                : const Color(0xFF065F46),
-                          ),
-                        ),
-                      ),
                     ],
-
-                    const SizedBox(height: 16),
-
-                    ElevatedButton.icon(
-                      onPressed: _isRecomputing ? null : _runRealVerification,
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: _isRecomputing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                          : const Icon(Icons.sync_rounded),
-                      label: Text(
-                        _isRecomputing
-                            ? 'Verifying & Syncing Snapshot...'
-                            : (hasWorkspace
-                                ? 'Verify & Recompute Cloud Snapshot'
-                                : 'Inspect Guest Preview'),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+
+              if (_statusMessage != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                AppCard(
+                  backgroundColor: _statusIsError
+                      ? const Color(0xFFFDEDEC)
+                      : AppColors.primaryLight,
+                  borderColor: _statusIsError
+                      ? AppColors.error.withValues(alpha: 0.35)
+                      : AppColors.primary.withValues(alpha: 0.3),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Text(
+                    _statusMessage!,
+                    style: AppTypography.bodySmall.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: _statusIsError
+                          ? AppColors.error
+                          : AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: AppSpacing.md),
+
+              AppButton.primary(
+                label: _isRecomputing
+                    ? 'Verifying & Syncing Snapshot...'
+                    : (hasWorkspace
+                        ? 'Verify & Recompute Cloud Snapshot'
+                        : 'Inspect Guest Preview'),
+                icon: Icons.sync_rounded,
+                isLoading: _isRecomputing,
+                onPressed: _runRealVerification,
               ),
-            ],
+              ],
+            ),
           ),
         );
       },

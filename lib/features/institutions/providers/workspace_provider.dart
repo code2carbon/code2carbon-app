@@ -117,7 +117,7 @@ class WorkspaceProvider extends ChangeNotifier {
     }
 
     final userId = auth.currentUser.id;
-    if (_boundUserId == userId && _hasLoadedOnce) {
+    if (_boundUserId == userId && (_hasLoadedOnce || _isLoading)) {
       return;
     }
 
