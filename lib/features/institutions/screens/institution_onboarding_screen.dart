@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/institution_model.dart';
@@ -123,6 +124,7 @@ class _InstitutionOnboardingScreenState
   }
 
   Future<void> _submitCreate() async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
     final dateErr = InstitutionService.validatePeriodDates(
@@ -165,12 +167,9 @@ class _InstitutionOnboardingScreenState
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Institution workspace created.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.success(
+      context,
+      res.message ?? 'Institution workspace created.',
     );
 
     if (widget.allowClose && Navigator.canPop(context)) {
@@ -179,6 +178,7 @@ class _InstitutionOnboardingScreenState
   }
 
   Future<void> _handleJoinAccept() async {
+    FocusScope.of(context).unfocus();
     final token = _inviteTokenCtrl.text.trim();
     if (token.isEmpty) {
       setState(() {
@@ -210,12 +210,9 @@ class _InstitutionOnboardingScreenState
       _joinNotice = res.message;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Joined institution successfully.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackBar.success(
+      context,
+      res.message ?? 'Joined institution successfully.',
     );
 
     if (widget.allowClose && Navigator.canPop(context)) {
@@ -223,18 +220,46 @@ class _InstitutionOnboardingScreenState
     }
   }
 
+  Widget _buildResponsivePair(Widget left, Widget right) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 310) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              left,
+              const SizedBox(height: AppSpacing.sm),
+              right,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: left),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: right),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dateFmt = DateFormat('dd MMM yyyy');
-
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: widget.allowClose
           ? AppBar(
               title: const Text('New Institution Workspace'),
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.dark,
-              elevation: 0,
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: AppColors.borderSubtle,
+                ),
+              ),
             )
           : null,
       body: SafeArea(
@@ -242,36 +267,40 @@ class _InstitutionOnboardingScreenState
           listenable: _workspace,
           builder: (context, _) {
             final isSubmitting = _workspace.isCreating;
+            final accountEmail = _auth.currentUser.email;
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: AppSpacing.screenPadding,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Welcome / Onboarding Banner
+                      // Distinctive Title Hero Card (important overview anchored at top)
                       Container(
-                        padding: const EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(AppSpacing.md + 2),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF064E3B), Color(0xFF047857)],
+                            colors: [AppColors.primaryDark, AppColors.primary],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.all(8),
+                                  width: 42,
+                                  height: 42,
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.md),
                                   ),
                                   child: const Icon(
                                     Icons.apartment_rounded,
@@ -279,559 +308,93 @@ class _InstitutionOnboardingScreenState
                                     size: 22,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpacing.sm),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Institution Workspace Setup',
-                                        style: AppTypography.titleMedium.copyWith(
+                                        style:
+                                            AppTypography.displaySmall.copyWith(
                                           color: Colors.white,
-                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      Text(
-                                        'Signed in as ${_auth.currentUser.email}',
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: Colors.white.withValues(alpha: 0.85),
+                                      if (accountEmail.isNotEmpty) ...[
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          'Signed in as $accountEmail',
+                                          style: AppTypography.bodySmall.copyWith(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.88),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpacing.sm),
                             Text(
-                              'Each institution has its own isolated carbon ledger, staff roles, and reporting periods. Create a new institution or join an existing one via invitation.',
+                              'Each institution has an isolated carbon ledger, staff roles, and reporting periods. Create a campus workspace or join an existing one.',
                               style: AppTypography.bodySmall.copyWith(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                height: 1.4,
+                                color: Colors.white.withValues(alpha: 0.92),
+                                height: 1.45,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.md),
 
-                      // Mode Selector Cards
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _OnboardingOptionCard(
-                              title: 'Create Institution',
-                              subtitle: 'Register campus & become Owner',
-                              icon: Icons.add_business_rounded,
-                              isSelected: _selectedTab == OnboardingTab.create,
-                              onTap: () => setState(
-                                () => _selectedTab = OnboardingTab.create,
+                      // Sleek Segmented Switcher (replaces double card boxes)
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(color: AppColors.borderSubtle),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _OnboardingSegmentButton(
+                                label: 'Create Institution',
+                                icon: Icons.add_business_outlined,
+                                isSelected:
+                                    _selectedTab == OnboardingTab.create,
+                                onTap: () => setState(
+                                  () => _selectedTab = OnboardingTab.create,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _OnboardingOptionCard(
-                              title: 'Join with Invite',
-                              subtitle: 'Redeem staff invite token',
-                              icon: Icons.mail_outline_rounded,
-                              isSelected: _selectedTab == OnboardingTab.join,
-                              onTap: () => setState(
-                                () => _selectedTab = OnboardingTab.join,
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _OnboardingSegmentButton(
+                                label: 'Join with Invite',
+                                icon: Icons.mail_outline_rounded,
+                                isSelected: _selectedTab == OnboardingTab.join,
+                                onTap: () => setState(
+                                  () => _selectedTab = OnboardingTab.join,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.lg),
 
                       if (_selectedTab == OnboardingTab.create)
-                        Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.borderSubtle),
-                          ),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  'Institution Details',
-                                  style: AppTypography.titleMedium,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'You will automatically be assigned as Owner and an initial reporting period will be activated.',
-                                  style: AppTypography.bodySmall,
-                                ),
-                                const SizedBox(height: 14),
-
-                                if (_errorMessage != null) ...[
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFEF2F2),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: const Color(0xFFFECACA),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _errorMessage!,
-                                      style: const TextStyle(
-                                        color: Color(0xFF991B1B),
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                ],
-
-                                TextFormField(
-                                  controller: _nameCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Institution Name *',
-                                    hintText: 'e.g. Greenfield University',
-                                    prefixIcon: Icon(Icons.school_outlined),
-                                  ),
-                                  validator: (v) =>
-                                      InstitutionService.validateRequiredName(
-                                    v,
-                                    label: 'Institution name',
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                DropdownButtonFormField<String>(
-                                  value: _institutionType,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Institution Type',
-                                    prefixIcon: Icon(Icons.category_outlined),
-                                  ),
-                                  items: InstitutionService.institutionTypes
-                                      .map(
-                                        (t) => DropdownMenuItem(
-                                          value: t.value,
-                                          child: Text(t.label),
-                                        ),
-                                      )
-                                      .toList(),
-                                  onChanged: (val) {
-                                    if (val != null) {
-                                      setState(() => _institutionType = val);
-                                    }
-                                  },
-                                ),
-                                const SizedBox(height: 12),
-
-                                TextFormField(
-                                  controller: _addressCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Street / Campus Address',
-                                    prefixIcon: Icon(Icons.location_on_outlined),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _cityCtrl,
-                                        decoration: const InputDecoration(
-                                          labelText: 'City',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _stateCtrl,
-                                        decoration: const InputDecoration(
-                                          labelText: 'State',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _countryCtrl,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Country',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _pincodeCtrl,
-                                        keyboardType: TextInputType.number,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Pincode / ZIP',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _emailCtrl,
-                                        keyboardType: TextInputType.emailAddress,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Contact Email',
-                                        ),
-                                        validator: InstitutionService
-                                            .validateOptionalEmail,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _phoneCtrl,
-                                        keyboardType: TextInputType.phone,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Contact Phone',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-
-                                TextFormField(
-                                  controller: _websiteCtrl,
-                                  keyboardType: TextInputType.url,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Website (Optional)',
-                                    hintText: 'https://campus.edu',
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-
-                                Text(
-                                  'Campus Scale & Population (Optional)',
-                                  style: AppTypography.labelLarge.copyWith(
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _campusAreaCtrl,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        decoration: const InputDecoration(
-                                          labelText: 'Campus Area (Acres)',
-                                        ),
-                                        validator: (v) => InstitutionService
-                                            .validateOptionalNonNegativeDouble(
-                                          v,
-                                          label: 'Campus area',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _builtUpAreaCtrl,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        decoration: const InputDecoration(
-                                          labelText: 'Built-up Area (m²)',
-                                        ),
-                                        validator: (v) => InstitutionService
-                                            .validateOptionalNonNegativeDouble(
-                                          v,
-                                          label: 'Built-up area',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _studentsCtrl,
-                                        keyboardType: TextInputType.number,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Students',
-                                        ),
-                                        validator: (v) => InstitutionService
-                                            .validateOptionalNonNegativeInt(
-                                          v,
-                                          label: 'Students',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _facultyCtrl,
-                                        keyboardType: TextInputType.number,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Faculty/Staff',
-                                        ),
-                                        validator: (v) => InstitutionService
-                                            .validateOptionalNonNegativeInt(
-                                          v,
-                                          label: 'Faculty',
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _populationCtrl,
-                                        keyboardType: TextInputType.number,
-                                        decoration: const InputDecoration(
-                                          labelText: 'Total Pop.',
-                                        ),
-                                        validator: (v) => InstitutionService
-                                            .validateOptionalNonNegativeInt(
-                                          v,
-                                          label: 'Population',
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-
-                                Text(
-                                  'Initial Reporting Period',
-                                  style: AppTypography.labelLarge.copyWith(
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-
-                                TextFormField(
-                                  controller: _periodNameCtrl,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Reporting Period Name *',
-                                    hintText: 'e.g. FY 2026-27',
-                                    prefixIcon: Icon(Icons.date_range_outlined),
-                                  ),
-                                  validator: (v) =>
-                                      InstitutionService.validateRequiredName(
-                                    v,
-                                    label: 'Reporting period name',
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: () =>
-                                            _pickDate(isStart: true),
-                                        icon: const Icon(
-                                          Icons.calendar_today_outlined,
-                                          size: 16,
-                                        ),
-                                        label: Text(
-                                          'Start: ${dateFmt.format(_periodStart)}',
-                                          style: const TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: () =>
-                                            _pickDate(isStart: false),
-                                        icon: const Icon(
-                                          Icons.event_outlined,
-                                          size: 16,
-                                        ),
-                                        label: Text(
-                                          'End: ${dateFmt.format(_periodEnd)}',
-                                          style: const TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 20),
-
-                                ElevatedButton.icon(
-                                  onPressed: isSubmitting ? null : _submitCreate,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  icon: isSubmitting
-                                      ? const SizedBox.shrink()
-                                      : const Icon(Icons.check_circle_outline),
-                                  label: isSubmitting
-                                      ? const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                              Colors.white,
-                                            ),
-                                          ),
-                                        )
-                                      : const Text(
-                                          'Create Institution & Open Workspace',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
+                        _buildCreateForm(isSubmitting)
                       else
-                        Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.borderSubtle),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Join Existing Institution',
-                                style: AppTypography.titleMedium,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Ask your institution Owner or Admin to send an invitation to ${_auth.currentUser.email}.',
-                                style: AppTypography.bodySmall,
-                              ),
-                              const SizedBox(height: 14),
-                              if (_pendingInvites.isNotEmpty) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFECFDF5),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: const Color(0xFFA7F3D0),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Pending Invitations for Your Account:',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12.5,
-                                          color: Color(0xFF065F46),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      for (final p in _pendingInvites)
-                                        Text(
-                                          '• ${p.institutionName} (${p.role.toUpperCase()})',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF047857),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                              TextFormField(
-                                controller: _inviteTokenCtrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Invitation Token',
-                                  hintText: 'Paste secure invitation token',
-                                  prefixIcon: Icon(Icons.vpn_key_outlined),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              if (_joinNotice != null) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: _joinSuccess
-                                        ? const Color(0xFFECFDF5)
-                                        : const Color(0xFFFEF2F2),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: _joinSuccess
-                                          ? const Color(0xFFA7F3D0)
-                                          : const Color(0xFFFECACA),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _joinNotice!,
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: _joinSuccess
-                                          ? const Color(0xFF065F46)
-                                          : const Color(0xFF991B1B),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                              ElevatedButton.icon(
-                                onPressed: _workspace.isLoading
-                                    ? null
-                                    : _handleJoinAccept,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 13,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.group_add_outlined),
-                                label: const Text(
-                                  'Accept & Join Institution',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: () => _workspace.refreshWorkspace(),
-                                icon: const Icon(Icons.refresh_rounded, size: 18),
-                                label: const Text('Re-check Active Memberships'),
-                              ),
-                            ],
-                          ),
-                        ),
+                        _buildJoinCard(),
+                      const SizedBox(height: AppSpacing.lg),
                     ],
                   ),
                 ),
@@ -842,18 +405,390 @@ class _InstitutionOnboardingScreenState
       ),
     );
   }
+
+  Widget _buildCreateForm(bool isSubmitting) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Institution Details',
+                  style: AppTypography.titleMedium,
+                ),
+              ),
+              const AppBadge(
+                label: 'REQUIRED',
+                tone: AppBadgeTone.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'You will be assigned as Owner and an initial reporting period will be activated.',
+            style: AppTypography.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          if (_errorMessage != null) ...[
+            _OnboardingBanner(
+              message: _errorMessage!,
+              isError: true,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+
+          AppTextField(
+            controller: _nameCtrl,
+            label: 'Institution Name',
+            hintText: 'e.g. Greenfield University',
+            prefixIcon: Icons.school_outlined,
+            requiredField: true,
+            textInputAction: TextInputAction.next,
+            validator: (v) => InstitutionService.validateRequiredName(
+              v,
+              label: 'Institution name',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          AppDropdownField<String>(
+            label: 'Institution Type',
+            prefixIcon: Icons.category_outlined,
+            value: _institutionType,
+            items: InstitutionService.institutionTypes
+                .map(
+                  (t) => DropdownMenuItem(
+                    value: t.value,
+                    child: Text(t.label),
+                  ),
+                )
+                .toList(),
+            onChanged: (val) {
+              if (val != null) setState(() => _institutionType = val);
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          AppTextField(
+            controller: _addressCtrl,
+            label: 'Street / Campus Address',
+            prefixIcon: Icons.location_on_outlined,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          _buildResponsivePair(
+            AppTextField(
+              controller: _cityCtrl,
+              label: 'City',
+              textInputAction: TextInputAction.next,
+            ),
+            AppTextField(
+              controller: _stateCtrl,
+              label: 'State',
+              textInputAction: TextInputAction.next,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          _buildResponsivePair(
+            AppTextField(
+              controller: _countryCtrl,
+              label: 'Country',
+              textInputAction: TextInputAction.next,
+            ),
+            AppTextField(
+              controller: _pincodeCtrl,
+              label: 'Pincode / ZIP',
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          AppTextField(
+            controller: _emailCtrl,
+            label: 'Contact Email',
+            prefixIcon: Icons.email_outlined,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            validator: InstitutionService.validateOptionalEmail,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          _buildResponsivePair(
+            AppTextField(
+              controller: _phoneCtrl,
+              label: 'Contact Phone',
+              prefixIcon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+            ),
+            AppTextField(
+              controller: _websiteCtrl,
+              label: 'Website (Optional)',
+              hintText: 'https://campus.edu',
+              prefixIcon: Icons.language_outlined,
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.next,
+            ),
+          ),
+
+          const Divider(
+            height: AppSpacing.xl + 4,
+            color: AppColors.borderSubtle,
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Initial Reporting Period',
+                  style: AppTypography.titleMedium,
+                ),
+              ),
+              const AppBadge(
+                label: 'ACTIVE CYCLE',
+                tone: AppBadgeTone.success,
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Defines the fiscal or academic year for your first carbon inventory.',
+            style: AppTypography.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          AppTextField(
+            controller: _periodNameCtrl,
+            label: 'Reporting Period Name',
+            hintText: 'e.g. FY 2026-27',
+            prefixIcon: Icons.date_range_outlined,
+            requiredField: true,
+            textInputAction: TextInputAction.done,
+            validator: (v) => InstitutionService.validateRequiredName(
+              v,
+              label: 'Reporting period name',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          _buildResponsivePair(
+            AppDatePickerField(
+              label: 'Start Date',
+              selectedDate: _periodStart,
+              pattern: 'dd MMM yyyy',
+              onTap: () => _pickDate(isStart: true),
+            ),
+            AppDatePickerField(
+              label: 'End Date',
+              selectedDate: _periodEnd,
+              pattern: 'dd MMM yyyy',
+              onTap: () => _pickDate(isStart: false),
+            ),
+          ),
+
+          const Divider(
+            height: AppSpacing.xl + 4,
+            color: AppColors.borderSubtle,
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Campus Scale & Population',
+                  style: AppTypography.titleMedium,
+                ),
+              ),
+              const AppBadge(
+                label: 'OPTIONAL',
+                tone: AppBadgeTone.neutral,
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Used for per-capita and area-intensity carbon benchmarks.',
+            style: AppTypography.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          _buildResponsivePair(
+            AppTextField(
+              controller: _campusAreaCtrl,
+              label: 'Campus Area (Acres)',
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  InstitutionService.validateOptionalNonNegativeDouble(
+                v,
+                label: 'Campus area',
+              ),
+            ),
+            AppTextField(
+              controller: _builtUpAreaCtrl,
+              label: 'Built-up Area (m²)',
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  InstitutionService.validateOptionalNonNegativeDouble(
+                v,
+                label: 'Built-up area',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          _buildResponsivePair(
+            AppTextField(
+              controller: _studentsCtrl,
+              label: 'Students',
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  InstitutionService.validateOptionalNonNegativeInt(
+                v,
+                label: 'Students',
+              ),
+            ),
+            AppTextField(
+              controller: _facultyCtrl,
+              label: 'Faculty & Staff',
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  InstitutionService.validateOptionalNonNegativeInt(
+                v,
+                label: 'Faculty',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          AppTextField(
+            controller: _populationCtrl,
+            label: 'Total Campus Population',
+            hintText: 'Combined students, faculty, and residential staff',
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            validator: (v) =>
+                InstitutionService.validateOptionalNonNegativeInt(
+              v,
+              label: 'Population',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          AppButton.primary(
+            label: 'Create Institution & Open Workspace',
+            icon: Icons.check_circle_outline_rounded,
+            isLoading: isSubmitting,
+            onPressed: _submitCreate,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJoinCard() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Join Existing Institution', style: AppTypography.titleMedium),
+        const SizedBox(height: 2),
+        Text(
+          'Ask your institution Owner or Admin to send an invitation to ${_auth.currentUser.email}.',
+          style: AppTypography.bodySmall,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (_pendingInvites.isNotEmpty) ...[
+          AppCard(
+            backgroundColor: AppColors.primaryLight,
+            borderColor: AppColors.primary.withValues(alpha: 0.25),
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.mark_email_unread_outlined,
+                      size: 17,
+                      color: AppColors.primaryDark,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      'Pending Invitations for Your Account',
+                      style: AppTypography.labelLarge.copyWith(
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                for (final p in _pendingInvites)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '• ${p.institutionName} (${p.role.toUpperCase()})',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        AppTextField(
+          controller: _inviteTokenCtrl,
+          label: 'Invitation Token',
+          hintText: 'Paste secure invitation token',
+          prefixIcon: Icons.vpn_key_outlined,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _handleJoinAccept(),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (_joinNotice != null) ...[
+          _OnboardingBanner(
+            message: _joinNotice!,
+            isError: !_joinSuccess,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        AppButton.primary(
+          label: 'Accept & Join Institution',
+          icon: Icons.group_add_outlined,
+          isLoading: _workspace.isLoading,
+          onPressed: _handleJoinAccept,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppButton.outlined(
+          label: 'Re-check Active Memberships',
+          icon: Icons.refresh_rounded,
+          expand: true,
+          onPressed: () => _workspace.refreshWorkspace(),
+        ),
+      ],
+    );
+  }
 }
 
-class _OnboardingOptionCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
+class _OnboardingSegmentButton extends StatelessWidget {
+  final String label;
   final IconData icon;
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _OnboardingOptionCard({
-    required this.title,
-    required this.subtitle,
+  const _OnboardingSegmentButton({
+    required this.label,
     required this.icon,
     required this.isSelected,
     required this.onTap,
@@ -861,46 +796,99 @@ class _OnboardingOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryLight : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.borderSubtle,
-            width: isSelected ? 1.6 : 1,
+    return Material(
+      color: isSelected ? AppColors.cardBg : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.primaryDark : AppColors.textSecondary,
-              size: 22,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? AppColors.primaryDark : AppColors.dark,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+            border: isSelected
+                ? Border.all(color: AppColors.borderSubtle)
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: isSelected
+                    ? AppColors.primaryDark
+                    : AppColors.textSecondary,
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: AppTypography.bodySmall.copyWith(fontSize: 11),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelLarge.copyWith(
+                    fontSize: 13,
+                    color: isSelected
+                        ? AppColors.primaryDark
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _OnboardingBanner extends StatelessWidget {
+  final String message;
+  final bool isError;
+
+  const _OnboardingBanner({
+    required this.message,
+    required this.isError,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isError ? const Color(0xFFFDEDEC) : AppColors.primaryLight;
+    final borderColor = isError
+        ? AppColors.error.withValues(alpha: 0.35)
+        : AppColors.primary.withValues(alpha: 0.3);
+    final accentColor = isError ? AppColors.error : AppColors.primaryDark;
+    final icon = isError
+        ? Icons.error_outline_rounded
+        : Icons.check_circle_outline_rounded;
+
+    return AppCard(
+      backgroundColor: bgColor,
+      borderColor: borderColor,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: accentColor),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

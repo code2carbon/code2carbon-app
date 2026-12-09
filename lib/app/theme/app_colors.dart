@@ -1,56 +1,56 @@
 import 'package:flutter/material.dart';
 
-/// Code2Carbon Brand Color Palette — Professional 2025 Design System
+/// CarbonTrack Brand Color Palette — Restrained Sustainability Design System.
 class AppColors {
-  // Primary Palette (Emerald Green)
-  static const Color primary = Color(0xFF10B981);
-  static const Color primaryHover = Color(0xFF059669);
-  static const Color primaryDark = Color(0xFF064E3B);
-  static const Color primaryForest = Color(0xFF065F46);
-  static const Color primaryLight = Color(0xFFF0FDF4);
-  static const Color primaryMint = Color(0xFFECFDF5);
-  static const Color primaryAccent = Color(0xFF34D399);
+  // Primary Palette (Forest Sustainability Green)
+  static const Color primary = Color(0xFF176B45);
+  static const Color primaryHover = Color(0xFF135C3B);
+  static const Color primaryDark = Color(0xFF115237);
+  static const Color primaryForest = Color(0xFF115237);
+  static const Color primaryLight = Color(0xFFEAF5EE);
+  static const Color primaryMint = Color(0xFFEAF5EE);
+  static const Color primaryAccent = Color(0xFF21865B);
 
-  // Secondary Palette (Sky / Royal Blue)
-  static const Color secondary = Color(0xFF3B82F6);
-  static const Color secondaryHover = Color(0xFF2563EB);
-  static const Color secondaryDark = Color(0xFF1D4ED8);
-  static const Color secondaryLight = Color(0xFFEFF6FF);
+  // Secondary & Informational Accent
+  static const Color secondary = Color(0xFF3979B9);
+  static const Color secondaryHover = Color(0xFF2D659C);
+  static const Color secondaryDark = Color(0xFF235180);
+  static const Color secondaryLight = Color(0xFFEBF3FA);
 
-  // AI & EcoBot Palette (Indigo / Violet Gradient)
-  static const Color aiIndigo = Color(0xFF6366F1);
-  static const Color aiViolet = Color(0xFF8B5CF6);
-  static const Color aiLight = Color(0xFFF5F3FF);
+  // Assistant Accent (Restrained Botanical Teal-Green)
+  static const Color aiIndigo = Color(0xFF1F6E58);
+  static const Color aiViolet = Color(0xFF176B45);
+  static const Color aiLight = Color(0xFFEAF5EE);
 
-  // Dark & Neutral Backgrounds
-  static const Color dark = Color(0xFF0F172A);
-  static const Color darkSlate = Color(0xFF1E293B);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF94A3B8);
-  static const Color lightBg = Color(0xFFF8FAFC);
-  static const Color surfaceSubtle = Color(0xFFF1F5F9);
+  // Neutrals & Surfaces
+  static const Color dark = Color(0xFF17231D);
+  static const Color darkSlate = Color(0xFF24342C);
+  static const Color textPrimary = Color(0xFF17231D);
+  static const Color textSecondary = Color(0xFF69766E);
+  static const Color textMuted = Color(0xFF7D8A82);
+  static const Color lightBg = Color(0xFFF7F9F7);
+  static const Color surfaceSubtle = Color(0xFFEEF3EF);
   static const Color cardBg = Colors.white;
-  static const Color borderSubtle = Color(0xFFE2E8F0);
-  static const Color borderDivider = Color(0xFFF1F5F9);
+  static const Color borderSubtle = Color(0xFFE5EBE6);
+  static const Color borderDivider = Color(0xFFEDF2EE);
 
-  // Scope & Status Accents
-  static const Color scope1 = Color(0xFFEA580C); // Direct Combustion Orange
-  static const Color scope1Light = Color(0xFFFFF7ED);
-  static const Color scope2 = Color(0xFF2563EB); // Purchased Energy Blue
-  static const Color scope2Light = Color(0xFFEFF6FF);
-  static const Color scope3 = Color(0xFF7C3AED); // Value Chain Purple
-  static const Color scope3Light = Color(0xFFF5F3FF);
-  static const Color offset = Color(0xFF10B981); // Clean Offset Emerald
-  static const Color offsetLight = Color(0xFFECFDF5);
+  // Carbon Scopes & Offsets (Chart & Ledger Differentiation)
+  static const Color scope1 = Color(0xFFC85A17); // Direct Combustion Amber-Orange
+  static const Color scope1Light = Color(0xFFFDF2EB);
+  static const Color scope2 = Color(0xFF3979B9); // Purchased Electricity Blue
+  static const Color scope2Light = Color(0xFFEBF3FA);
+  static const Color scope3 = Color(0xFF6B53A6); // Value Chain Muted Violet
+  static const Color scope3Light = Color(0xFFF2EFF9);
+  static const Color offset = Color(0xFF21865B); // Clean Offset & Sink Green
+  static const Color offsetLight = Color(0xFFEAF5EE);
 
-  // Indicators
-  static const Color success = Color(0xFF10B981);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color error = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
+  // Semantic Status Colors
+  static const Color success = Color(0xFF21865B);
+  static const Color warning = Color(0xFFD99A35);
+  static const Color error = Color(0xFFD9534F);
+  static const Color info = Color(0xFF3979B9);
 
-  // Curated Gradients
+  // Restrained Gradients
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [primary, primaryDark],
     begin: Alignment.topLeft,
@@ -58,21 +58,20 @@ class AppColors {
   );
 
   static const LinearGradient heroGreenGradient = LinearGradient(
-    colors: [Color(0xFF064E3B), Color(0xFF065F46), Color(0xFF047857)],
+    colors: [primaryDark, primary, primaryAccent],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient aiGradient = LinearGradient(
-    colors: [aiIndigo, aiViolet],
+    colors: [aiIndigo, primaryDark],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient cardGlowGradient = LinearGradient(
-    colors: [Color(0xFFF0FDF4), Colors.white],
+    colors: [primaryLight, Colors.white],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 }
-

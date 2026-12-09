@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import 'eco_scene_graphic.dart';
 
 class HeroBannerWidget extends StatelessWidget {
@@ -18,13 +20,18 @@ class HeroBannerWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Live Status Pill — sits directly on the surface
+        // Live Status Pill
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xxs + 1,
+          ),
           decoration: BoxDecoration(
             color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.22),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -37,17 +44,19 @@ class HeroBannerWidget extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 7),
-              Text(
-                'Institutional Sustainability Platform',
-                style: AppTypography.sectionBadge,
+              const SizedBox(width: AppSpacing.xs - 1),
+              Flexible(
+                child: Text(
+                  'Institutional Sustainability Platform',
+                  style: AppTypography.sectionBadge,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpacing.md),
 
-        // Hero Title — large, bold, no box
+        // Hero Title
         RichText(
           text: TextSpan(
             style: AppTypography.displayLarge.copyWith(
@@ -67,70 +76,44 @@ class HeroBannerWidget extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.sm),
 
         // Subtitle
         Text(
           'Code2Carbon helps educational institutions measure, analyze, and report Scope 1, 2, and 3 greenhouse gas emissions using internationally recognized methodologies.',
           style: AppTypography.bodyMedium.copyWith(
             color: AppColors.textSecondary,
-            height: 1.55,
+            height: 1.5,
           ),
         ),
-        const SizedBox(height: 20),
-
-        // Animated Eco Scene — no box, just the graphic
-        const EcoSceneGraphic(),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.md),
 
         // Standard badges row
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: const [
+        const Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
             _HeroBadge(label: 'ISO 14064-1'),
             _HeroBadge(label: 'GHG Protocol'),
             _HeroBadge(label: 'Scope 1 · 2 · 3'),
             _HeroBadge(label: 'CO₂e Reporting'),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.md + 2),
 
-        // CTA Buttons — Responsive layout
+        // CTA Buttons — Placed above the illustration so actions are immediately visible
         LayoutBuilder(
           builder: (context, constraints) {
-            final isNarrow = constraints.maxWidth < 340;
-            final exploreBtn = ElevatedButton.icon(
+            final isNarrow = constraints.maxWidth < 330;
+            final exploreBtn = AppButton.primary(
+              label: 'Explore Platform',
+              icon: Icons.arrow_forward_rounded,
               onPressed: onExplore,
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              label: const Text(
-                'Explore Platform',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
             );
-
-            final methodologyBtn = OutlinedButton(
+            final methodologyBtn = AppButton.outlined(
+              label: 'Methodology',
+              expand: true,
               onPressed: onMethodology,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Text(
-                'Methodology',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
             );
 
             if (isNarrow) {
@@ -138,7 +121,7 @@ class HeroBannerWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   exploreBtn,
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.sm),
                   methodologyBtn,
                 ],
               );
@@ -146,22 +129,19 @@ class HeroBannerWidget extends StatelessWidget {
 
             return Row(
               children: [
-                Expanded(
-                  flex: 3,
-                  child: exploreBtn,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: methodologyBtn,
-                ),
+                Expanded(flex: 3, child: exploreBtn),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(flex: 2, child: methodologyBtn),
               ],
             );
           },
         ),
+        const SizedBox(height: AppSpacing.lg),
+
+        // Animated Eco Scene
+        const EcoSceneGraphic(),
       ],
     );
-
   }
 }
 
@@ -173,18 +153,14 @@ class _HeroBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm - 2,
+        vertical: AppSpacing.xxs + 1,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -192,15 +168,15 @@ class _HeroBadge extends StatelessWidget {
           const Icon(
             Icons.check_circle_rounded,
             color: AppColors.primary,
-            size: 13,
+            size: 14,
           ),
           const SizedBox(width: 5),
           Text(
             label,
-            style: AppTypography.bodySmall.copyWith(
+            style: AppTypography.meta.copyWith(
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
-              color: AppColors.dark,
-              fontSize: 11.5,
+              fontSize: 12,
             ),
           ),
         ],

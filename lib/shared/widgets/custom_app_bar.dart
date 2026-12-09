@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
 import '../../features/auth/models/auth_user.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/institutions/providers/workspace_provider.dart';
 import '../../features/institutions/widgets/workspace_switcher_sheet.dart';
+import 'design_system.dart';
 
-/// Top App Bar matching CarbonTrack Logo & Responsive Actions
-/// Guaranteed zero overlap on all mobile screen widths (320px to tablets)
+/// Top App Bar with crisp Code2Carbon wordmark and clean icon-only actions
+/// for EcoBot and Assessor Profile / Sign In.
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onOpenEcoBot;
   final VoidCallback? onOpenLogin;
@@ -19,112 +21,101 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(62);
+  Size get preferredSize => const Size.fromHeight(60);
 
   void _showUserProfileSheet(BuildContext context, AuthUser user) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+    final workspace = WorkspaceProvider();
+    AppBottomSheet.show<void>(
+      context,
+      builder: (ctx) => AppBottomSheet(
+        title: 'Assessor Account',
+        subtitle: 'Active session & institution role',
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    user.name.isNotEmpty ? user.name[0].toUpperCase() : 'A',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
+            AppCard(
+              backgroundColor: AppColors.lightBg,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: AppColors.primary,
+                    child: Text(
+                      user.name.isNotEmpty ? user.name[0].toUpperCase() : 'A',
+                      style: AppTypography.displaySmall.copyWith(
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              user.name,
-                              style: AppTypography.titleMedium.copyWith(fontSize: 17),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                user.name,
+                                style: AppTypography.titleMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(
-                            Icons.verified_rounded,
-                            color: AppColors.primary,
-                            size: 16,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        WorkspaceProvider().activeInstitution?.name ??
-                            user.institution,
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                            const SizedBox(width: AppSpacing.xxs),
+                            const Icon(
+                              Icons.verified_rounded,
+                              color: AppColors.primary,
+                              size: 16,
+                            ),
+                          ],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        user.email.isNotEmpty ? user.email : 'Verified Assessor',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textMuted,
+                        const SizedBox(height: 2),
+                        Text(
+                          workspace.activeInstitution?.name ?? user.institution,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                        Text(
+                          user.email.isNotEmpty
+                              ? user.email
+                              : 'Verified Assessor',
+                          style: AppTypography.meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(
+              backgroundColor: AppColors.primaryLight,
+              borderColor: AppColors.primary.withValues(alpha: 0.2),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.sm,
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.shield_outlined, color: AppColors.primaryDark, size: 20),
-                  const SizedBox(width: 10),
+                  const Icon(
+                    Icons.shield_outlined,
+                    color: AppColors.primaryDark,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
-                      WorkspaceProvider().activeRole != null
-                          ? 'Active Role: ${WorkspaceProvider().activeRole!.toUpperCase()}'
-                          : 'Institutional Scope 1-3 Assessor Session Active',
+                      workspace.activeRole != null
+                          ? 'Active Role: ${workspace.activeRole!.toUpperCase()}'
+                          : 'Institutional Scope 1–3 Session Active',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.primaryDark,
                         fontWeight: FontWeight.w600,
@@ -134,47 +125,29 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
-            if (WorkspaceProvider().hasActiveWorkspace) ...[
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
+            if (workspace.hasActiveWorkspace) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppButton.primary(
+                label: 'Switch Institution / Period',
+                icon: Icons.apartment_rounded,
                 onPressed: () {
                   Navigator.pop(ctx);
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
+                  AppBottomSheet.show<void>(
+                    context,
                     builder: (_) => const WorkspaceSwitcherSheet(),
                   );
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                icon: const Icon(Icons.apartment_rounded, size: 18),
-                label: const Text('Switch Institution / Period'),
               ),
             ],
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
+            const SizedBox(height: AppSpacing.sm),
+            AppButton.outlined(
+              label: 'Sign Out',
+              icon: Icons.logout_rounded,
               onPressed: () async {
                 await AuthProvider().signOut();
                 WorkspaceProvider().reset();
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.error,
-                side: const BorderSide(color: Color(0xFFFECACA)),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Sign Out Session'),
             ),
           ],
         ),
@@ -185,147 +158,96 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final isVerySmall = screenWidth < 365;
-    final isCompact = screenWidth < 410;
+    final isVerySmall = screenWidth < 360;
 
     return AppBar(
       elevation: 0,
-      scrolledUnderElevation: 1.5,
-      backgroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      backgroundColor: AppColors.cardBg,
       surfaceTintColor: Colors.transparent,
       titleSpacing: 0,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(
-          color: AppColors.borderSubtle.withValues(alpha: 0.7),
-          height: 1,
-        ),
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: Divider(height: 1, thickness: 1, color: AppColors.borderSubtle),
       ),
-      title: Padding(
-        padding: const EdgeInsets.only(left: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Logo Icon
-            Container(
-              width: isVerySmall ? 32 : 36,
-              height: isVerySmall ? 32 : 36,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, Color(0xFF059669)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(9),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.eco_rounded,
-                color: Colors.white,
-                size: isVerySmall ? 18 : 21,
-              ),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: isVerySmall ? 32 : 35,
+            height: isVerySmall ? 32 : 35,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: AppColors.cardBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.borderSubtle),
             ),
-            const SizedBox(width: 8),
-
-            // Flexible title so it shrinks gracefully on small screens without overflowing
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: RichText(
-                  text: TextSpan(
-                    style: AppTypography.displaySmall.copyWith(
-                      fontSize: isVerySmall ? 17 : 19,
-                      letterSpacing: -0.4,
-                    ),
-                    children: const [
-                      TextSpan(
-                        text: 'Code2',
-                        style: TextStyle(
-                          color: AppColors.dark,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'Carbon',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        // Responsive AI EcoBot Button
-        if (onOpenEcoBot != null)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: isCompact ? 13 : 11),
-            child: Tooltip(
-              message: 'EcoBot AI Assistant',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onOpenEcoBot,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Ink(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isCompact ? 8 : 11,
-                      vertical: isCompact ? 6 : 7,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: AppColors.aiGradient,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.aiIndigo.withValues(alpha: 0.32),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        if (!isVerySmall) ...[
-                          const SizedBox(width: 4),
-                          Text(
-                            isCompact ? 'AI' : 'EcoBot AI',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: Image.asset(
+                'assets/images/app_logo_512.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.eco_rounded,
+                  color: AppColors.primary,
+                  size: 19,
                 ),
               ),
             ),
           ),
-
-        const SizedBox(width: 6),
-
-        // Responsive Login / Profile Button
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: RichText(
+                text: TextSpan(
+                  style: AppTypography.displaySmall.copyWith(
+                    fontSize: isVerySmall ? 17.5 : 19.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                  children: const [
+                    TextSpan(
+                      text: 'Code2',
+                      style: TextStyle(
+                        color: Color(0xFF0F172A),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    TextSpan(
+                      text: 'Carbon',
+                      style: TextStyle(
+                        color: Color(0xFF10B981),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        if (onOpenEcoBot != null)
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xs),
+            child: IconButton(
+              tooltip: 'EcoBot Assistant',
+              onPressed: onOpenEcoBot,
+              padding: EdgeInsets.zero,
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFF2563EB),
+                foregroundColor: Colors.white,
+                fixedSize: const Size(34, 34),
+                minimumSize: const Size(34, 34),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: const CircleBorder(),
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+            ),
+          ),
         if (onOpenLogin != null)
           ListenableBuilder(
             listenable: AuthProvider(),
@@ -336,71 +258,36 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
               return Padding(
                 padding: EdgeInsets.only(
-                  right: isVerySmall ? 8 : 12,
-                  top: isCompact ? 13 : 11,
-                  bottom: isCompact ? 13 : 11,
+                  right: isVerySmall ? AppSpacing.xs : AppSpacing.sm,
                 ),
-                child: Tooltip(
-                  message: isLoggedIn ? 'Assessor Profile' : 'Sign In',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        if (isLoggedIn) {
-                          _showUserProfileSheet(context, user);
-                        } else {
-                          onOpenLogin!();
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(20),
-                      child: Ink(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isCompact ? 8 : 11,
-                          vertical: isCompact ? 6 : 7,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: isLoggedIn
-                              ? const LinearGradient(
-                                  colors: [Color(0xFF047857), Color(0xFF065F46)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                )
-                              : AppColors.primaryGradient,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primaryDark.withValues(alpha: 0.25),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isLoggedIn ? Icons.account_circle_rounded : Icons.login_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            if (!isVerySmall) ...[
-                              const SizedBox(width: 4),
-                              Text(
-                                isLoggedIn
-                                    ? (isCompact ? 'Profile' : user.name.split(' ').first)
-                                    : 'Login',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                child: IconButton(
+                  tooltip: isLoggedIn ? 'Assessor Profile' : 'Sign In',
+                  onPressed: () {
+                    if (isLoggedIn) {
+                      _showUserProfileSheet(context, user);
+                    } else {
+                      onOpenLogin!();
+                    }
+                  },
+                  padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: AppColors.textPrimary,
+                    fixedSize: const Size(34, 34),
+                    minimumSize: const Size(34, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: const CircleBorder(
+                      side: BorderSide(
+                        color: AppColors.textPrimary,
+                        width: 1.3,
                       ),
                     ),
+                  ),
+                  icon: Icon(
+                    isLoggedIn
+                        ? Icons.person_rounded
+                        : Icons.person_outline_rounded,
+                    size: 18,
                   ),
                 ),
               );

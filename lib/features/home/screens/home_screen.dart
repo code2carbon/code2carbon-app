@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
-import '../widgets/hero_banner_widget.dart';
-import '../widgets/standards_grid_widget.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../widgets/about_pillars_widget.dart';
-import '../widgets/stats_overview_widget.dart';
-import '../widgets/methodology_timeline_widget.dart';
 import '../widgets/capabilities_grid_widget.dart';
-import '../widgets/governance_security_widget.dart';
 import '../widgets/footer_widget.dart';
+import '../widgets/governance_security_widget.dart';
+import '../widgets/hero_banner_widget.dart';
+import '../widgets/methodology_timeline_widget.dart';
+import '../widgets/standards_grid_widget.dart';
+import '../widgets/stats_overview_widget.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onNavigateToCalculator;
@@ -26,14 +27,16 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey _methodologyKey = GlobalKey();
 
   void _scrollToMethodology() {
-    final context = _methodologyKey.currentContext;
-    if (context != null) {
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeInOutCubic,
-      );
-    }
+    final targetContext = _methodologyKey.currentContext;
+    if (targetContext == null) return;
+    final disableMotion = MediaQuery.disableAnimationsOf(targetContext);
+    Scrollable.ensureVisible(
+      targetContext,
+      duration: disableMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -46,71 +49,54 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       controller: _scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ── Hero (no card, raw surface) ──────────────────────────────
-          HeroBannerWidget(
-            onExplore: widget.onNavigateToCalculator,
-            onMethodology: _scrollToMethodology,
+      padding: AppSpacing.screenPadding,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HeroBannerWidget(
+                onExplore: widget.onNavigateToCalculator,
+                onMethodology: _scrollToMethodology,
+              ),
+              const _SectionDivider(),
+              const StandardsGridWidget(),
+              const _SectionDivider(),
+              const AboutPillarsWidget(),
+              const _SectionDivider(),
+              const StatsOverviewWidget(),
+              const _SectionDivider(),
+              KeyedSubtree(
+                key: _methodologyKey,
+                child: const MethodologyTimelineWidget(),
+              ),
+              const _SectionDivider(),
+              const CapabilitiesGridWidget(),
+              const _SectionDivider(),
+              const GovernanceSecurityWidget(),
+              const _SectionDivider(),
+              const FooterWidget(),
+              const SizedBox(height: AppSpacing.lg),
+            ],
           ),
-
-          _SectionDivider(),
-
-          // ── Standards Grid ───────────────────────────────────────────
-          const StandardsGridWidget(),
-
-          _SectionDivider(),
-
-          // ── Why Code2Carbon pillars ──────────────────────────────────
-          const AboutPillarsWidget(),
-
-          _SectionDivider(),
-
-          // ── Stats dark-green banner ──────────────────────────────────
-          const StatsOverviewWidget(),
-
-          _SectionDivider(),
-
-          // ── Methodology interactive timeline ─────────────────────────
-          Container(
-            key: _methodologyKey,
-            child: const MethodologyTimelineWidget(),
-          ),
-
-          _SectionDivider(),
-
-          // ── Capabilities grid ────────────────────────────────────────
-          const CapabilitiesGridWidget(),
-
-          _SectionDivider(),
-
-          // ── Trust & Governance ───────────────────────────────────────
-          const GovernanceSecurityWidget(),
-
-          _SectionDivider(),
-
-          // ── Footer ───────────────────────────────────────────────────
-          const FooterWidget(),
-          const SizedBox(height: 32),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// A subtle horizontal rule that separates sections on the surface,
-/// replacing large SizedBox gaps to give more visual rhythm.
 class _SectionDivider extends StatelessWidget {
+  const _SectionDivider();
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 28),
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Divider(
         height: 1,
         thickness: 1,
-        color: AppColors.borderSubtle.withValues(alpha: 0.5),
+        color: AppColors.borderDivider,
       ),
     );
   }

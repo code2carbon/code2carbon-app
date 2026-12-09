@@ -1,0 +1,269 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:code2carbon/app/theme/app_theme.dart';
+import 'package:code2carbon/features/auth/widgets/auth_modal_sheet.dart';
+import 'package:code2carbon/features/home/screens/home_screen.dart';
+import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
+import 'package:code2carbon/features/institutions/widgets/workspace_switcher_sheet.dart';
+import 'package:code2carbon/features/splash/screens/splash_screen.dart';
+import 'package:code2carbon/shared/widgets/custom_app_bar.dart';
+import 'package:code2carbon/shared/widgets/design_system.dart';
+
+void main() {
+  testWidgets('Design System components render consistently with AppTheme',
+      (WidgetTester tester) async {
+    bool pressed = false;
+    bool switched = false;
+    final searchCtrl = TextEditingController();
+    String selectedOption = 'a';
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                const AppScreenHeader(
+                  eyebrow: 'Audit',
+                  title: 'Design System Check',
+                  subtitle: 'Unified typography & spacing',
+                ),
+                AppButton.primary(
+                  label: 'Primary Action',
+                  icon: Icons.check_rounded,
+                  onPressed: () => pressed = true,
+                ),
+                AppButton.destructive(
+                  label: 'Delete',
+                  onPressed: () {},
+                ),
+                const AppButton.primary(
+                  label: 'Saving...',
+                  onPressed: null,
+                  isLoading: true,
+                ),
+                AppSearchField(controller: searchCtrl),
+                AppDropdownField<String>(
+                  label: 'Category',
+                  value: selectedOption,
+                  items: const [
+                    DropdownMenuItem(value: 'a', child: Text('Option A')),
+                    DropdownMenuItem(value: 'b', child: Text('Option B')),
+                  ],
+                  onChanged: (v) => selectedOption = v ?? 'a',
+                ),
+                AppSwitchTile(
+                  title: 'Include Baseline',
+                  value: switched,
+                  onChanged: (v) => switched = v,
+                ),
+                const AppSummaryCard(
+                  label: 'Net Emissions',
+                  value: '14.20',
+                  unit: 'tCO2e',
+                ),
+                const AppBadge(
+                  label: 'Verified',
+                  tone: AppBadgeTone.success,
+                ),
+                const AppStateView.empty(
+                  title: 'No Entries',
+                  message: 'Add records to begin.',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Design System Check'), findsOneWidget);
+    expect(find.text('Primary Action'), findsOneWidget);
+    expect(find.text('Net Emissions'), findsOneWidget);
+    expect(find.text('No Entries'), findsOneWidget);
+
+    await tester.tap(find.text('Primary Action'));
+    await tester.pump();
+    expect(pressed, isTrue);
+
+    final floatingStyle = AppTheme.lightTheme.inputDecorationTheme.floatingLabelStyle;
+    expect(floatingStyle, isNotNull);
+    final resolvedFloating = floatingStyle is WidgetStateTextStyle
+        ? floatingStyle.resolve({WidgetState.focused})
+        : floatingStyle!;
+    expect(resolvedFloating.fontSize, greaterThanOrEqualTo(17.0));
+  });
+
+  testWidgets('SplashScreen runs post-frame startup sequence without throwing',
+      (WidgetTester tester) async {
+    bool completed = false;
+    bool initialized = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: SplashScreen(
+          autoNavigate: true,
+          startupTask: () async {
+            initialized = true;
+          },
+          onComplete: () => completed = true,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('splash_logo')), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pump();
+    expect(initialized, isTrue);
+    expect(completed, isTrue);
+  });
+
+  testWidgets('Screen 2 - CustomAppBar & WorkspaceSwitcherSheet render cleanly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          appBar: CustomAppBar(
+            onOpenEcoBot: () {},
+            onOpenLogin: () {},
+          ),
+          body: const WorkspaceSwitcherSheet(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byTooltip('EcoBot Assistant'), findsOneWidget);
+    expect(find.byTooltip('Sign In'), findsOneWidget);
+    expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+    expect(find.text('Profile'), findsNothing);
+    expect(find.text('Institution Workspace'), findsOneWidget);
+    expect(find.text('Checking reporting periods...'), findsOneWidget);
+    expect(find.textContaining('No reporting period found yet'), findsNothing);
+    expect(find.text('Join with Invite'), findsOneWidget);
+    expect(find.text('New Institution'), findsOneWidget);
+  });
+
+  testWidgets('Screen 3 - AuthModalSheet switches modes cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: AuthModalSheet(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final sheetMaterial = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(AppBottomSheet),
+        matching: find.byType(Material),
+      ).first,
+    );
+    expect(sheetMaterial.color, equals(Colors.white));
+
+    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Sign In'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
+
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pump();
+    expect(find.text('Reset Password'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Send Reset Link'), findsOneWidget);
+
+    await tester.tap(find.text('Have a recovery code? Enter code'));
+    await tester.pump();
+    expect(find.text('Recovery Code (from email)'), findsOneWidget);
+    expect(
+      find.widgetWithText(ElevatedButton, 'Verify Code & Update Password'),
+      findsOneWidget,
+    );
+
+    final backToSignIn = find.text('Back to Sign In');
+    await tester.ensureVisible(backToSignIn);
+    await tester.tap(backToSignIn);
+    await tester.pump();
+    expect(find.text('Welcome Back'), findsOneWidget);
+
+    final createAccBtn = find.textContaining('Create account', findRichText: true);
+    await tester.ensureVisible(createAccBtn);
+    await tester.tap(createAccBtn);
+    await tester.pump();
+    expect(find.text('Create Assessor Account'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Create Account'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Screen 4 - InstitutionOnboardingScreen renders cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const InstitutionOnboardingScreen(allowClose: true),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('New Institution Workspace'), findsOneWidget);
+    expect(find.text('Institution Workspace Setup'), findsOneWidget);
+    expect(find.text('Create Institution'), findsOneWidget);
+    expect(find.text('Join with Invite'), findsOneWidget);
+
+    await tester.tap(find.text('Join with Invite'));
+    await tester.pump();
+    expect(find.text('Join Existing Institution'), findsOneWidget);
+    expect(find.text('Accept & Join Institution'), findsOneWidget);
+  });
+
+  testWidgets('Screen 5 - HomeScreen renders cleanly & switches methodology steps',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    bool explored = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: HomeScreen(onNavigateToCalculator: () => explored = true),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final exploreFinder = find.text('Explore Platform');
+    expect(exploreFinder, findsOneWidget);
+    expect(find.text('Built for institutional scale'), findsOneWidget);
+    expect(find.text('Full Lifecycle Accounting'), findsOneWidget);
+
+    await tester.ensureVisible(exploreFinder);
+    await tester.tap(exploreFinder);
+    await tester.pump();
+    expect(explored, isTrue);
+
+    final stepTwo = find.text('Emission Calculation');
+    await tester.ensureVisible(stepTwo);
+    await tester.tap(stepTwo);
+    await tester.pump();
+    expect(find.text('Emission Calculation Factors'), findsOneWidget);
+    expect(find.text('code2carbon@gmail.com'), findsOneWidget);
+    expect(
+      find.text('Pimpri Chinchwad College Of Engineering, Nigdi'),
+      findsOneWidget,
+    );
+  });
+}
+

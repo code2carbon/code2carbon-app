@@ -1,24 +1,29 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../app/main_navigation_shell.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../core/services/supabase_service.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../institutions/providers/workspace_provider.dart';
 
-/// Upgraded, executive-grade Splash Screen for Code2Carbon.
-/// Modern micro-interactions, smooth staggered animations, ambient depth glow,
-/// and verified compliance indicators.
+/// Branded startup screen that runs real Supabase, Auth, and Workspace initialization
+/// immediately after first frame render without artificial timers.
 class SplashScreen extends StatefulWidget {
   final Duration duration;
   final bool autoNavigate;
   final Widget? nextScreen;
   final VoidCallback? onComplete;
+  final Future<void> Function()? startupTask;
 
   const SplashScreen({
     super.key,
-    this.duration = const Duration(milliseconds: 2400),
+    this.duration = const Duration(milliseconds: 900),
     this.autoNavigate = true,
     this.nextScreen,
     this.onComplete,
+    this.startupTask,
   });
 
   @override
@@ -26,99 +31,93 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _mainController;
-  late AnimationController _pulseController;
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entranceController;
+  late final Animation<double> _fadeAnimation;
 
-  late Animation<double> _logoScale;
-  late Animation<double> _logoFade;
-  late Animation<double> _contentSlide;
-  late Animation<double> _contentFade;
-  late Animation<double> _progressAnimation;
-
-  Timer? _navigationTimer;
   bool _navigated = false;
-
-  final List<String> _loadingMilestones = const [
-    'Initializing emission ledgers...',
-    'Loading GHG Protocol factors...',
-    'Preparing Code2Carbon workspace...',
-  ];
+  bool _isInitializing = true;
+  String _statusText = 'Initializing CarbonTrack workspace...';
+  String? _startupError;
 
   @override
   void initState() {
     super.initState();
-
-    _mainController = AnimationController(
+    _entranceController = AnimationController(
       vsync: this,
-      duration: widget.duration,
+      duration: AppDurations.transition,
     );
-
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
-
-    // Staggered entrance animations
-    _logoScale = Tween<double>(begin: 0.75, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _mainController,
-        curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack),
-      ),
+    _fadeAnimation = CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeOut,
     );
-
-    _logoFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _mainController,
-        curve: const Interval(0.0, 0.35, curve: Curves.easeIn),
-      ),
-    );
-
-    _contentSlide = Tween<double>(begin: 14.0, end: 0.0).animate(
-      CurvedAnimation(
-        parent: _mainController,
-        curve: const Interval(0.2, 0.6, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _contentFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _mainController,
-        curve: const Interval(0.25, 0.65, curve: Curves.easeIn),
-      ),
-    );
-
-    _progressAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _mainController,
-        curve: const Interval(0.15, 0.95, curve: Curves.easeInOutCubic),
-      ),
-    );
-
-    _mainController.forward();
-
-    // Preheat user auth session in background
-    _preheatServices();
+    _entranceController.forward();
 
     if (widget.autoNavigate) {
-      _navigationTimer = Timer(widget.duration, () {
-        _proceedToApp();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _runStartupSequence();
       });
+    } else {
+      _isInitializing = false;
+      _statusText = 'Ready';
     }
   }
 
-  Future<void> _preheatServices() async {
+  Future<void> _runStartupSequence() async {
+    if (!mounted || _navigated) return;
+    setState(() {
+      _isInitializing = true;
+      _startupError = null;
+      _statusText = 'Connecting services...';
+    });
+
+    final disableMotion = MediaQuery.disableAnimationsOf(context);
+    final minSplashWait = disableMotion
+        ? Future<void>.value()
+        : Future<void>.delayed(widget.duration);
+
     try {
-      await AuthProvider().init();
+      await Future.wait<void>([
+        () async {
+          if (widget.startupTask != null) {
+            await widget.startupTask!();
+            return;
+          }
+          if (!SupabaseService.isInitialized) {
+            await SupabaseService.initialize();
+          }
+
+          if (!mounted || _navigated) return;
+          setState(() => _statusText = 'Restoring session...');
+          final auth = AuthProvider();
+          await auth.init();
+
+          if (!mounted || _navigated) return;
+          if (auth.isLoggedIn) {
+            setState(() => _statusText = 'Loading institution workspace...');
+            await WorkspaceProvider().syncWithAuth(auth);
+          }
+        }(),
+        minSplashWait,
+      ]);
+
+      if (!mounted || _navigated) return;
+      _proceedToApp();
     } catch (e) {
-      debugPrint('SplashScreen preheat notice: $e');
+      debugPrint('SplashScreen startup error: $e');
+      if (!mounted || _navigated) return;
+      setState(() {
+        _isInitializing = false;
+        _startupError =
+            'Unable to complete startup sync. You can retry or continue in preview mode.';
+        _statusText = 'Startup check interrupted';
+      });
     }
   }
 
   void _proceedToApp() {
     if (_navigated || !mounted) return;
     _navigated = true;
-    _navigationTimer?.cancel();
 
     if (widget.onComplete != null) {
       widget.onComplete!();
@@ -126,444 +125,227 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     final target = widget.nextScreen ?? const MainNavigationShell();
+    final disableMotion = MediaQuery.disableAnimationsOf(context);
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) => target,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          if (disableMotion) return child;
           return FadeTransition(
             opacity: CurvedAnimation(
               parent: animation,
-              curve: Curves.easeInOut,
+              curve: Curves.easeOut,
             ),
             child: child,
           );
         },
-        transitionDuration: const Duration(milliseconds: 380),
+        transitionDuration:
+            disableMotion ? Duration.zero : AppDurations.transition,
       ),
     );
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
-    _pulseController.dispose();
-    _mainController.dispose();
+    _entranceController.dispose();
     super.dispose();
-  }
-
-  String _currentMilestone(double progress) {
-    if (progress < 0.38) return _loadingMilestones[0];
-    if (progress < 0.76) return _loadingMilestones[1];
-    return _loadingMilestones[2];
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final disableMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
       key: const Key('splash_screen'),
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.lightBg,
       body: SafeArea(
-        child: InkWell(
-          onTap: _proceedToApp,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          child: Stack(
-            children: [
-              // 1. Ambient Background Glows
-              Positioned(
-                top: -60,
-                left: size.width * 0.2,
-                child: Container(
-                  width: 280,
-                  height: 280,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        const Color(0xFF10B981).withValues(alpha: 0.08),
-                        const Color(0xFF0D9488).withValues(alpha: 0.02),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
+        child: Column(
+          children: [
+            // Top bar with accessible Skip action
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: const Key('splash_skip_button'),
+                  onPressed: _proceedToApp,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                  iconAlignment: IconAlignment.end,
+                  label: const Text('Skip'),
                 ),
               ),
-              Positioned(
-                bottom: -80,
-                right: -40,
-                child: Container(
-                  width: 320,
-                  height: 320,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        const Color(0xFF059669).withValues(alpha: 0.06),
-                        const Color(0xFF0284C7).withValues(alpha: 0.02),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            ),
 
-              // 2. Subtle Top Header with Skip Button
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
-                  child: TextButton(
-                    key: const Key('splash_skip_button'),
-                    onPressed: _proceedToApp,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      foregroundColor: const Color(0xFF475569),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
+            // Centered Brand Hero
+            Expanded(
+              child: Center(
+                child: FadeTransition(
+                  opacity: disableMotion
+                      ? const AlwaysStoppedAnimation<double>(1.0)
+                      : _fadeAnimation,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
                     ),
-                    child: Row(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Skip',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF475569),
+                        Container(
+                          key: const Key('splash_logo'),
+                          width: 80,
+                          height: 80,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: AppColors.cardBg,
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
+                            border: Border.all(color: AppColors.borderSubtle),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              'assets/images/app_logo_512.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.eco_rounded,
+                                color: AppColors.primary,
+                                size: 40,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 13,
-                          color: Color(0xFF64748B),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        const AppBadge(
+                          label: 'INSTITUTIONAL CARBON ACCOUNTING',
+                          tone: AppBadgeTone.primary,
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+                        const SizedBox(height: AppSpacing.sm),
 
-              // 3. Central Hero Content
-              Center(
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 28.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Animated Logo Emblem with Ambient Pulse Ring
-                      AnimatedBuilder(
-                        animation: Listenable.merge([_mainController, _pulseController]),
-                        builder: (context, _) {
-                          final pulse = _pulseController.value;
-                          return FadeTransition(
-                            opacity: _logoFade,
-                            child: ScaleTransition(
-                              scale: _logoScale,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  // Soft pulsing halo
-                                  Container(
-                                    width: 82 + (pulse * 10),
-                                    height: 82 + (pulse * 10),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: const Color(0xFF10B981)
-                                          .withValues(alpha: 0.12 - (pulse * 0.08)),
-                                    ),
-                                  ),
-                                  // Gradient Icon Container
-                                  Container(
-                                    key: const Key('splash_logo'),
-                                    width: 68,
-                                    height: 68,
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFF047857),
-                                          Color(0xFF059669),
-                                          Color(0xFF0D9488),
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF059669).withValues(alpha: 0.35),
-                                          blurRadius: 18,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.04),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Center(
-                                      child: Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          Container(
-                                            width: 50,
-                                            height: 50,
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(14),
-                                              border: Border.all(
-                                                color: Colors.white.withValues(alpha: 0.22),
-                                                width: 1.2,
-                                              ),
-                                            ),
-                                          ),
-                                          const Icon(
-                                            Icons.eco_rounded,
-                                            color: Colors.white,
-                                            size: 36,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                        RichText(
+                          key: const Key('splash_title'),
+                          textAlign: TextAlign.center,
+                          text: TextSpan(
+                            style: AppTypography.displayLarge,
+                            children: const [
+                              TextSpan(
+                                text: 'Code2',
+                                style: TextStyle(color: AppColors.textPrimary),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: 22),
-
-                      // Animated Brand Typography & Badge
-                      AnimatedBuilder(
-                        animation: _mainController,
-                        builder: (context, child) {
-                          return Transform.translate(
-                            offset: Offset(0, _contentSlide.value),
-                            child: FadeTransition(
-                              opacity: _contentFade,
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: Column(
-                          children: [
-                            // Enterprise Tag Pill
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF10B981),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'ENTERPRISE CLIMATE INTELLIGENCE',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
-                                      color: const Color(0xFF475569),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            // Brand Title
-                            RichText(
-                              key: const Key('splash_title'),
-                              text: TextSpan(
-                                style: GoogleFonts.inter(
-                                  fontSize: 32,
-                                  letterSpacing: -0.8,
-                                ),
-                                children: const [
-                                  TextSpan(
-                                    text: 'Code2',
-                                    style: TextStyle(
-                                      color: Color(0xFF0F172A),
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: 'Carbon',
-                                    style: TextStyle(
-                                      color: Color(0xFF059669),
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 8),
-
-                            // Tagline matching requirements & tests
-                            Text(
-                              'Carbon Footprint Emission Assessment Platform',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF64748B),
-                                height: 1.35,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 38),
-
-                      // Sleek Animated Progress Bar & Live Milestone
-                      AnimatedBuilder(
-                        animation: _progressAnimation,
-                        builder: (context, _) {
-                          final progress = _progressAnimation.value;
-                          final pct = (progress * 100).clamp(0, 100).toInt();
-
-                          return Column(
-                            children: [
-                              // Progress Track with Gradient Fill
-                              Container(
-                                width: 200,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Container(
-                                    width: 200 * progress,
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFF059669),
-                                          Color(0xFF10B981),
-                                          Color(0xFF14B8A6),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 14),
-
-                              // Milestone Text & Percentage
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 250),
-                                    child: Text(
-                                      _currentMilestone(progress),
-                                      key: ValueKey<String>(_currentMilestone(progress)),
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: const Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '$pct%',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                ],
+                              TextSpan(
+                                text: 'Carbon',
+                                style: TextStyle(color: AppColors.primary),
                               ),
                             ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // 4. Trust Badges & Institutional Footer
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 22.0, left: 16.0, right: 16.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.verified_outlined,
-                            size: 13,
-                            color: Color(0xFF059669),
                           ),
-                          const SizedBox(width: 5),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+
+                        Text(
+                          'Carbon Footprint Emission Assessment Platform',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+
+                        if (_isInitializing) ...[
+                          const SizedBox(
+                            width: 140,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(AppRadius.sm),
+                              ),
+                              child: LinearProgressIndicator(
+                                minHeight: 3,
+                                backgroundColor: AppColors.surfaceSubtle,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
                           Text(
-                            'Institutional Sustainability Platform • ISO 14064-1 & GHG Protocol',
+                            _statusText,
+                            style: AppTypography.bodySmall,
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF64748B),
+                          ),
+                        ],
+
+                        if (_startupError != null) ...[
+                          AppCard(
+                            backgroundColor: const Color(0xFFFDEDEC),
+                            borderColor:
+                                AppColors.error.withValues(alpha: 0.35),
+                            child: Column(
+                              children: [
+                                Text(
+                                  _startupError!,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.textPrimary,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppButton.outlined(
+                                        label: 'Preview Mode',
+                                        onPressed: _proceedToApp,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Expanded(
+                                      child: AppButton.primary(
+                                        label: 'Retry',
+                                        onPressed: _runStartupSequence,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Audit-Ready Carbon Accounting & Mitigation Engine',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w400,
-                          color: const Color(0xFF94A3B8),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+
+            // Standards Footer
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.lg,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.verified_outlined,
+                    size: 15,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      'ISO 14064-1 & GHG Protocol Aligned',
+                      style: AppTypography.meta.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

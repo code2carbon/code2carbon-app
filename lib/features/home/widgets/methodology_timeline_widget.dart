@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
+import 'home_section_header.dart';
 
 class MethodologyTimelineWidget extends StatefulWidget {
   const MethodologyTimelineWidget({super.key});
@@ -55,164 +58,74 @@ class _MethodologyTimelineWidgetState extends State<MethodologyTimelineWidget> {
   @override
   Widget build(BuildContext context) {
     final current = _steps[_activeStep];
+    final disableMotion = MediaQuery.disableAnimationsOf(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section header — left aligned, on surface
-        Text('OUR PROCESS', style: AppTypography.sectionBadge),
-        const SizedBox(height: 6),
-        Text(
-          'Assessment Methodology',
-          style: AppTypography.displayMedium.copyWith(fontSize: 22),
+        const HomeSectionHeader(
+          eyebrow: 'OUR PROCESS',
+          title: 'Assessment Methodology',
+          description:
+              'Code2Carbon leverages environmental frameworks established by the IPCC, GHG Protocol, and ISO 14064-1 to guarantee analytical fidelity.',
         ),
-        const SizedBox(height: 8),
-        Container(
-          width: 40,
-          height: 3,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primary, AppColors.secondary],
-            ),
-            borderRadius: BorderRadius.circular(2),
+        const SizedBox(height: AppSpacing.md + 2),
+
+        for (int index = 0; index < _steps.length; index++) ...[
+          _StepSelectorRow(
+            stepNum: _steps[index].stepNum,
+            title: _steps[index].title,
+            shortDesc: _steps[index].shortDesc,
+            isActive: _activeStep == index,
+            onTap: () => setState(() => _activeStep = index),
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Code2Carbon leverages environmental frameworks established by the IPCC, GHG Protocol, and ISO 14064-1 to guarantee analytical fidelity.',
-          style: AppTypography.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 20),
+          if (index + 1 < _steps.length) const SizedBox(height: AppSpacing.xs),
+        ],
 
-        // 4 Interactive Step Buttons
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _steps.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final s = _steps[index];
-            final isActive = _activeStep == index;
+        const SizedBox(height: AppSpacing.md),
 
-            return InkWell(
-              onTap: () {
-                setState(() {
-                  _activeStep = index;
-                });
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.primary.withValues(alpha: 0.07)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: isActive ? AppColors.primary : AppColors.lightBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child: Text(
-                          s.stepNum,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: isActive ? Colors.white : AppColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.title,
-                            style: AppTypography.titleMedium.copyWith(
-                              fontSize: 14.5,
-                              color: isActive ? AppColors.primaryDark : AppColors.dark,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.shortDesc,
-                            style: AppTypography.bodySmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      isActive
-                          ? Icons.check_circle_rounded
-                          : Icons.chevron_right_rounded,
-                      color: isActive ? AppColors.primary : AppColors.textMuted,
-                      size: 20,
-                    ),
-                  ],
-                ),
-              ),
-            );
-
-          },
-        ),
-
-        const SizedBox(height: 16),
-
-        // Animated Deep Dive Detail Card
+        // Deep-Dive Detail Card
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: Container(
+          duration: disableMotion ? Duration.zero : AppDurations.stateChange,
+          child: AppCard(
             key: ValueKey<int>(_activeStep),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.primaryLight.withOpacity(0.7),
-                  AppColors.secondaryLight.withOpacity(0.7),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-            ),
+            backgroundColor: AppColors.primaryLight,
+            borderColor: AppColors.primary.withValues(alpha: 0.25),
+            padding: const EdgeInsets.all(AppSpacing.md + 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(current.icon, color: AppColors.primaryDark, size: 22),
-                    const SizedBox(width: 10),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardBg,
+                        borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+                      ),
+                      child: Icon(
+                        current.icon,
+                        color: AppColors.primaryDark,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         current.deepTitle,
                         style: AppTypography.titleMedium.copyWith(
                           color: AppColors.primaryDark,
-                          fontSize: 16,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   current.deepDesc,
                   style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.darkSlate,
+                    color: AppColors.textPrimary,
                     height: 1.5,
                   ),
                 ),
@@ -221,6 +134,87 @@ class _MethodologyTimelineWidgetState extends State<MethodologyTimelineWidget> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StepSelectorRow extends StatelessWidget {
+  final String stepNum;
+  final String title;
+  final String shortDesc;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _StepSelectorRow({
+    required this.stepNum,
+    required this.title,
+    required this.shortDesc,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      backgroundColor: isActive ? AppColors.primaryLight : AppColors.cardBg,
+      borderColor: isActive ? AppColors.primary : AppColors.borderSubtle,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + 2,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: isActive ? AppColors.primary : AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+            ),
+            child: Center(
+              child: Text(
+                stepNum,
+                style: AppTypography.labelMedium.copyWith(
+                  color: isActive ? Colors.white : AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.labelLarge.copyWith(
+                    color: isActive
+                        ? AppColors.primaryDark
+                        : AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  shortDesc,
+                  style: AppTypography.bodySmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Icon(
+            isActive
+                ? Icons.check_circle_rounded
+                : Icons.chevron_right_rounded,
+            color: isActive ? AppColors.primary : AppColors.textMuted,
+            size: 20,
+          ),
+        ],
+      ),
     );
   }
 }
