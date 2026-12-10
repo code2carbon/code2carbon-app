@@ -19,7 +19,7 @@
 | 8e | **Paper & Headcount Emissions Ledger** | `paper_ledger_widget.dart` | `VERIFIED` | `AppCard` Student Headcount Sync baseline (overflow-guarded), department `LedgerRecordCard` + `LedgerRecordHeaderRow`, Scope 3 spotlight, `AppBottomSheet` form & `360×640` test (`96/96` tests) |
 | 8f | **Solar PV Clean Offsets Ledger** | `solar_offset_widget.dart` | `VERIFIED` | Solar array `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, `AppColors.offset` `-tCO₂e/mo` spotlight, `AppBottomSheet` form & `360×640` test (`97/97` tests) |
 | 8g | **Native Tree Carbon Sinks Ledger** | `tree_offset_widget.dart` | `VERIFIED` | Tree grove `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, `AppColors.offset` `-tCO₂e/yr` spotlight, `AppBottomSheet` form & `360×640` test (`98/98` tests) |
-| 8h | **Waste Recycling Offsets + Record Attachments Sheet** | `waste_offset_widget.dart`, `record_attachments_sheet.dart` | `PENDING` | Next screen: **8h — Waste Recycling Offsets & Attachments Sheet** |
+| 8h | **Waste Recycling Offsets & Evidence Sheet** | `waste_offset_widget.dart`, `record_attachments_sheet.dart` | `VERIFIED` | Waste stream `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, `AppBottomSheet` Evidence & Bills sheet (`>= 11.5 px` typography) & `360×640` test (`99/99` tests) |
 | 9 | **Final Calculation Summary** | `final_summary_tab.dart` | `PENDING` | — |
 | 10 | **Net-Zero Planner** | `net_zero_planner_screen.dart` + `planner/widgets/*` | `PENDING` | — |
 | 11 | **Reports & History** | `pdf_preview_screen.dart`, `report_history_screen.dart` | `PENDING` | — |

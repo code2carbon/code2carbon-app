@@ -215,3 +215,16 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`27.6s`).
 - `flutter test`: **98 / 98 passed** (`All tests passed!`).
 
+---
+
+## [Screen 8h] — Waste Recycling Offsets & Evidence Attachments Sheet (2026-12-10)
+
+### Changed
+- `lib/features/calculator/widgets/waste_offset_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.offset`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; wrapped all persisted and guest-preview waste streams in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `-tCO₂e/mo` emission savings and single-line `Calc:` captions; migrated `_WasteActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppDropdownField`, `AppTextField`, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `lib/features/attachments/widgets/record_attachments_sheet.dart`: Migrated `RecordAttachmentsButton` onto `AppColors` (`primaryLight` / `surfaceSubtle`) and `AppTypography.meta` (`11.5 px`) opening via `AppBottomSheet.show`; rebuilt `RecordAttachmentsSheet` on `AppBottomSheet`, `AppCard` error/empty banners, clean file type icon containers, `AppIconButton` preview/delete actions, `AppButton.primary`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8h - WasteOffsetWidget & RecordAttachmentsSheet render cleanly on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`21.7s`).
+- `flutter test`: **99 / 99 passed** (`All tests passed!`).
+

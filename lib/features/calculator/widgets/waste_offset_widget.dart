@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/emission_factors.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/ledger_models.dart';
@@ -58,10 +59,8 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
   }
 
   Future<void> _openFormSheet({WasteActivity? existing}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    await AppBottomSheet.show<void>(
+      context,
       builder: (_) => _WasteActivityFormSheet(
         existing: existing,
         workspace: _workspace,
@@ -71,40 +70,23 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
   }
 
   Future<void> _confirmDelete(WasteActivity item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Waste Stream?'),
-        content: Text(
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: 'Delete Waste Stream?',
+      message:
           'Delete "${item.displayMaterial}" (${item.monthlyRecycledKg.toStringAsFixed(0)} kg) for ${DateFormat('MMM yyyy').format(item.reportingMonth)}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final res = await _wasteProvider.deleteWaste(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Waste stream deleted.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to delete record.');
+    }
   }
 
   @override
@@ -131,68 +113,41 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(
+        LedgerHeader(
+          icon: Icons.recycling_rounded,
+          title: 'Waste Recycling & Offsets',
+          subtitle:
+              'Avoided Landfill Emissions (${WasteActivity.allowedMaterials.length} materials)',
+          accentColor: AppColors.offset,
+          accentBackground: AppColors.offsetLight,
+          addLabel: 'Add Stream',
           onAdd: canCreate ? () => _openFormSheet() : null,
           onRefresh: _wasteProvider.isLoading ? null : _wasteProvider.load,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.md),
+
         if (!hasPeriod) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFDE68A)),
-            ),
-            child: const Text(
-              'No active reporting period is selected for this institution. Create or select a reporting period first.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          const LedgerNoticeBanner(
+            message:
+                'No active reporting period is selected for this institution. Create or select a reporting period first.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
         ],
+
         LedgerSummaryPill(
           label: 'Saved Waste Offsets (${items.length})',
           value: '-${totalTons.toStringAsFixed(3)} tCO₂e / mo',
-          color: const Color(0xFF059669),
+          color: AppColors.offset,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
+
         if (_wasteProvider.isLoading && items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const AppStateView.loading(title: 'Loading waste recycling records...')
         else if (_wasteProvider.errorMessage != null && items.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFECACA)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  _wasteProvider.errorMessage!,
-                  style: const TextStyle(
-                    color: Color(0xFF991B1B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _wasteProvider.load,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ),
+          LedgerNoticeBanner(
+            message: _wasteProvider.errorMessage!,
+            isError: true,
+            onRetry: _wasteProvider.load,
           )
         else if (items.isEmpty)
           LedgerEmptyState(
@@ -200,14 +155,15 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
             message:
                 'No waste recycling records saved for ${_workspace.activePeriod?.name ?? 'this period'}.',
             onAdd: canCreate ? () => _openFormSheet() : () {},
-            buttonLabel: canCreate ? 'Add Recycled Material' : 'No Entries Yet',
+            buttonLabel:
+                canCreate ? 'Add Recycled Material' : 'No Entries Yet',
           )
         else ...[
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final item = items[index];
               return _PersistedWasteCard(
@@ -219,11 +175,11 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
             },
           ),
           if (canCreate) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             LedgerAddMoreButton(
               onPressed: () => _openFormSheet(),
               label: 'Add Another Waste Stream',
-              color: const Color(0xFF0F172A),
+              color: AppColors.primary,
             ),
           ],
         ],
@@ -237,18 +193,27 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(onAdd: _addLegacyGuestRow),
-        const SizedBox(height: 14),
+        LedgerHeader(
+          icon: Icons.recycling_rounded,
+          title: 'Waste Recycling & Offsets',
+          subtitle:
+              'Avoided Landfill Emissions (${WasteActivity.allowedMaterials.length} materials)',
+          accentColor: AppColors.offset,
+          accentBackground: AppColors.offsetLight,
+          addLabel: 'Add Stream',
+          onAdd: _addLegacyGuestRow,
+        ),
+        const SizedBox(height: AppSpacing.md),
         LedgerSummaryPill(
           label: 'Total Waste Recycling Offsets',
           value: '-${totalTons.toStringAsFixed(2)} tCO₂e / yr',
-          color: const Color(0xFF059669),
+          color: AppColors.offset,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         if (_engine.wasteRows.isEmpty)
           LedgerEmptyState(
             icon: Icons.recycling_outlined,
-            message: 'No waste recycling logged.',
+            message: 'No waste recycling logged yet.',
             onAdd: _addLegacyGuestRow,
             buttonLabel: 'Add Recycled Material',
           )
@@ -257,7 +222,7 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _engine.wasteRows.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final row = _engine.wasteRows[index];
               return _LegacyWasteCard(
@@ -268,106 +233,14 @@ class _WasteOffsetWidgetState extends State<WasteOffsetWidget> {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           LedgerAddMoreButton(
             onPressed: _addLegacyGuestRow,
             label: 'Add Another Waste Stream',
-            color: const Color(0xFF0F172A),
+            color: AppColors.primary,
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildHeader({VoidCallback? onAdd, VoidCallback? onRefresh}) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 360;
-        final addButton = onAdd == null
-            ? const SizedBox.shrink()
-            : FilledButton.icon(
-                onPressed: onAdd,
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  backgroundColor: const Color(0xFF0F172A),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: Text(
-                  'Add Stream',
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.recycling_rounded,
-                    color: Color(0xFF475569),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Waste Recycling & Offsets',
-                        style: AppTypography.titleMedium.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Avoided Landfill Emissions (${WasteActivity.allowedMaterials.length} materials)',
-                        style: AppTypography.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                if (onRefresh != null)
-                  IconButton(
-                    tooltip: 'Refresh records',
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                    onPressed: onRefresh,
-                  ),
-                if (!isNarrow && onAdd != null) ...[
-                  const SizedBox(width: 4),
-                  addButton,
-                ],
-              ],
-            ),
-            if (isNarrow && onAdd != null) ...[
-              const SizedBox(height: 8),
-              addButton,
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -388,102 +261,106 @@ class _PersistedWasteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final monthLabel = DateFormat('MMM yyyy').format(item.reportingMonth);
+    final kgFormatted = NumberFormat('#,##0.##').format(item.monthlyRecycledKg);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: '#$index · ${item.categoryLabel}',
+                tone: AppBadgeTone.success,
               ),
-              child: Text(
-                'Stream #$index · ${item.categoryLabel}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
+              AppBadge(
+                label: monthLabel,
+                tone: AppBadgeTone.primary,
               ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFD1FAE5),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                monthLabel,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF065F46),
-                ),
-              ),
-            ),
-            const Spacer(),
-            if (onEdit != null)
-              IconButton(
-                onPressed: onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: Color(0xFF475569),
-                ),
-                tooltip: 'Edit',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-            if (onDelete != null)
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: Color(0xFF94A3B8),
-                ),
-                tooltip: 'Delete',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          item.displayMaterial,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.dark,
+            ],
+            onEdit: onEdit,
+            onDelete: onDelete,
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          'Monthly Recycled: ${item.monthlyRecycledKg.toStringAsFixed(1)} kg',
-          style: AppTypography.bodySmall,
-        ),
-        if (item.notes.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            item.notes,
-            style: AppTypography.bodySmall.copyWith(
-              fontStyle: FontStyle.italic,
-              color: AppColors.textMuted,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.displayMaterial,
+                      style: AppTypography.titleMedium.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Monthly Recycled: $kgFormatted kg',
+                      style: AppTypography.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '-${item.monthlyOffsetTons.toStringAsFixed(3)}',
+                    style: AppTypography.displaySmall.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.offset,
+                    ),
+                  ),
+                  Text(
+                    'tCO₂e/mo',
+                    style: AppTypography.meta.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (item.notes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.notes_rounded,
+                    size: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxs),
+                Expanded(
+                  child: Text(
+                    item.notes,
+                    style: AppTypography.meta.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ],
+          const SizedBox(height: AppSpacing.xs + 2),
+          Text(
+            'Calc: $kgFormatted kg × ${item.factor.toStringAsFixed(2)} kg CO₂e/kg avoided',
+            style: AppTypography.meta.copyWith(color: AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${item.monthlyRecycledKg.toStringAsFixed(0)} kg × ${item.factor.toStringAsFixed(2)}',
-          result: '-${item.monthlyOffsetTons.toStringAsFixed(3)} tCO₂e/mo',
-          color: const Color(0xFF059669),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -513,12 +390,6 @@ class _WasteActivityFormSheetState extends State<_WasteActivityFormSheet> {
   late DateTime _selectedMonth;
   bool _isSaving = false;
   String? _errorText;
-
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
 
   @override
   void initState() {
@@ -590,13 +461,7 @@ class _WasteActivityFormSheetState extends State<_WasteActivityFormSheet> {
     }
 
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Saved.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackBar.success(context, res.message ?? 'Waste stream saved.');
   }
 
   @override
@@ -605,149 +470,82 @@ class _WasteActivityFormSheetState extends State<_WasteActivityFormSheet> {
     final monthFmt = DateFormat('MMMM yyyy');
     final materials = WasteActivity.allowedMaterials;
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        left: 20,
-        right: 20,
-        top: 14,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
+    return AppBottomSheet(
+      title: isEdit ? 'Edit Waste Stream' : 'Add Waste Stream',
+      subtitle: 'Log recycled or composted material for avoided landfill emissions',
+      child: Form(
+        key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isEdit ? 'Edit Waste Stream' : 'Add Waste Stream',
-                    style: AppTypography.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
             if (_errorText != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Text(
-                  _errorText!,
-                  style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12),
-                ),
-              ),
+              LedgerNoticeBanner(message: _errorText!, isError: true),
+              const SizedBox(height: AppSpacing.sm),
             ],
-            const SizedBox(height: 12),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: _materialKey,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Material Category'),
-                    items: materials.map((key) {
-                      final factor = EmissionFactors.wasteCoefficients[key]!;
-                      final title = WasteActivity.labelForMaterial(key);
-                      return DropdownMenuItem(
-                        value: key,
-                        child: Text('$title ($factor kg avoided/kg)'),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _materialKey = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<DateTime>(
-                    value: _selectedMonth,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Reporting Month'),
-                    items: _availableMonths
-                        .map(
-                          (m) => DropdownMenuItem<DateTime>(
-                            value: m,
-                            child: Text(monthFmt.format(m)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedMonth = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _recycledKgCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+            AppDropdownField<String>(
+              label: 'Material Category',
+              value: _materialKey,
+              requiredField: true,
+              items: materials.map((key) {
+                final factor = EmissionFactors.wasteCoefficients[key]!;
+                final title = WasteActivity.labelForMaterial(key);
+                return DropdownMenuItem(
+                  value: key,
+                  child: Text('$title ($factor kg avoided/kg)'),
+                );
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _materialKey = val);
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppDropdownField<DateTime>(
+              label: 'Reporting Month',
+              value: _selectedMonth,
+              requiredField: true,
+              items: _availableMonths
+                  .map(
+                    (m) => DropdownMenuItem<DateTime>(
+                      value: m,
+                      child: Text(monthFmt.format(m)),
                     ),
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco(
-                      'Monthly Recycled / Composted (kg) *',
-                    ),
-                    validator: (v) =>
-                        ActivityValidators.validateNonNegativeDouble(
-                      v,
-                      label: 'Recycled mass',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _notesCtrl,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Notes (Optional)'),
-                  ),
-                ],
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedMonth = val);
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _recycledKgCtrl,
+              label: 'Monthly Recycled / Composted (kg)',
+              hintText: 'e.g. 400',
+              requiredField: true,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              validator: (v) => ActivityValidators.validateNonNegativeDouble(
+                v,
+                label: 'Recycled mass',
               ),
             ),
-            const SizedBox(height: 18),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      isEdit ? 'Save Changes' : 'Save Waste Stream',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _notesCtrl,
+              label: 'Notes (Optional)',
+              hintText: 'Recycler vendor, compost pit, or manifest ID',
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_isSaving) _save();
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.primary(
+              label: isEdit ? 'Save Changes' : 'Save Waste Stream',
+              icon: isEdit ? Icons.check_rounded : Icons.save_outlined,
+              isLoading: _isSaving,
+              onPressed: _save,
             ),
           ],
         ),
@@ -769,92 +567,65 @@ class _LegacyWasteCard extends StatelessWidget {
     required this.onChanged,
   });
 
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
-
   @override
   Widget build(BuildContext context) {
     final materials = EmissionFactors.wasteCoefficients.keys.toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: 'Stream #$index · Circular Offset',
+                tone: AppBadgeTone.success,
               ),
-              child: Text(
-                'Stream #$index',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
-              ),
+            ],
+            onDelete: onDelete,
+          ),
+          AppDropdownField<String>(
+            label: 'Material Category',
+            value: materials.contains(row.materialKey)
+                ? row.materialKey
+                : materials.first,
+            items: materials.map((key) {
+              final factor = EmissionFactors.wasteCoefficients[key]!;
+              final title = WasteActivity.labelForMaterial(key);
+              return DropdownMenuItem(
+                value: key,
+                child: Text('$title ($factor kg avoided/kg)'),
+              );
+            }).toList(),
+            onChanged: (val) {
+              if (val != null) {
+                row.materialKey = val;
+                onChanged();
+              }
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
+            initialValue: row.monthlyRecycledKg.toString(),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: AppTypography.inputField,
+            decoration: const InputDecoration(
+              labelText: 'Monthly Recycled / Composted (kg)',
             ),
-            const Spacer(),
-            IconButton(
-              onPressed: onDelete,
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 18,
-                color: Color(0xFF94A3B8),
-              ),
-              tooltip: 'Remove',
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(4),
-              hoverColor: const Color(0xFFFEE2E2),
-              highlightColor: const Color(0xFFFEE2E2),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          value: materials.contains(row.materialKey)
-              ? row.materialKey
-              : materials.first,
-          style: _fieldStyle,
-          decoration: buildLedgerInputDeco('Material Category'),
-          items: materials.map((key) {
-            final factor = EmissionFactors.wasteCoefficients[key]!;
-            final title = WasteActivity.labelForMaterial(key);
-            return DropdownMenuItem(
-              value: key,
-              child: Text('$title ($factor kg avoided/kg)', style: _fieldStyle),
-            );
-          }).toList(),
-          onChanged: (val) {
-            if (val != null) {
-              row.materialKey = val;
+            onChanged: (val) {
+              final parsed = double.tryParse(val) ?? 0;
+              row.monthlyRecycledKg = parsed < 0 ? 0 : parsed;
               onChanged();
-            }
-          },
-        ),
-        const SizedBox(height: 10),
-        TextFormField(
-          initialValue: row.monthlyRecycledKg.toString(),
-          keyboardType: TextInputType.number,
-          style: _fieldStyle,
-          decoration: buildLedgerInputDeco('Monthly Recycled / Composted (kg)'),
-          onChanged: (val) {
-            row.monthlyRecycledKg = double.tryParse(val) ?? 0;
-            onChanged();
-          },
-        ),
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula: 'Factor: ${row.factor.toStringAsFixed(2)} kg/kg',
-          result: 'Avoided: -${row.annualOffsetTons.toStringAsFixed(3)} t',
-          color: const Color(0xFF059669),
-        ),
-      ],
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LedgerCalcBadge(
+            formula: 'Factor: ${row.factor.toStringAsFixed(2)} kg/kg',
+            result: 'Avoided: -${row.annualOffsetTons.toStringAsFixed(3)} t',
+            color: AppColors.offset,
+          ),
+        ],
+      ),
     );
   }
 }

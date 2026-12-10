@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:code2carbon/app/theme/app_theme.dart';
+import 'package:code2carbon/features/attachments/models/attachment_model.dart';
+import 'package:code2carbon/features/attachments/widgets/record_attachments_sheet.dart';
 import 'package:code2carbon/features/auth/widgets/auth_modal_sheet.dart';
 import 'package:code2carbon/features/calculator/screens/calculator_screen.dart';
 import 'package:code2carbon/features/calculator/widgets/energy_ledger_widget.dart';
@@ -11,10 +13,12 @@ import 'package:code2carbon/features/calculator/widgets/paper_ledger_widget.dart
 import 'package:code2carbon/features/calculator/widgets/solar_offset_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/tree_offset_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/vehicle_ledger_widget.dart';
+import 'package:code2carbon/features/calculator/widgets/waste_offset_widget.dart';
 import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
 import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
 import 'package:code2carbon/features/institutions/widgets/workspace_switcher_sheet.dart';
+import 'package:code2carbon/features/members/models/member_models.dart';
 import 'package:code2carbon/features/splash/screens/splash_screen.dart';
 import 'package:code2carbon/shared/widgets/custom_app_bar.dart';
 import 'package:code2carbon/shared/widgets/design_system.dart';
@@ -595,6 +599,61 @@ void main() {
       greaterThan(initialCards),
     );
     expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 8h - WasteOffsetWidget & RecordAttachmentsSheet render cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WasteOffsetWidget(),
+                SizedBox(height: 16),
+                RecordAttachmentsButton(
+                  title: 'Main Meter (Apr 2026)',
+                  module: AppModule.energy,
+                  attachmentKind: AttachmentKind.energyBill,
+                  relatedTable: 'energy_activities',
+                  relatedRecordId: 'rec-test',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Waste Recycling & Offsets'), findsOneWidget);
+    expect(find.text('Add Stream'), findsOneWidget);
+    expect(find.text('Attach Proof / Bill'), findsOneWidget);
+
+    final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
+    await tester.tap(find.text('Add Stream'));
+    await tester.pump();
+
+    expect(
+      tester.widgetList(find.byType(LedgerRecordCard)).length,
+      greaterThan(initialCards),
+    );
+    expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+
+    await tester.ensureVisible(find.text('Attach Proof / Bill'));
+    await tester.tap(find.text('Attach Proof / Bill'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Evidence & Bills'), findsOneWidget);
+    expect(find.text('Main Meter (Apr 2026)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
