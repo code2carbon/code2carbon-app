@@ -34,6 +34,10 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // Preserve JNI/Kotlin plugin classes (shared_preferences_android, path_provider_android)
+            // from R8 full-mode stripping/obfuscation in AGP 9 release builds.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

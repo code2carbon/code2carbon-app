@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/services/android_permissions_service.dart';
 import '../features/attachments/providers/attachment_provider.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/widgets/auth_modal_sheet.dart';
@@ -57,6 +58,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       _onWorkspaceUpdated();
     }
     _initSessionAndWorkspace();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AndroidPermissionsService.requestStartupPermissionsIfNeeded();
+    });
   }
 
   Future<void> _initSessionAndWorkspace() async {

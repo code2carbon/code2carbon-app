@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 import '../../../core/errors/app_exception.dart';
@@ -120,6 +121,9 @@ class AuthService {
     if (passErr != null) return AuthResult.failure(passErr);
 
     try {
+      if (!SupabaseService.isInitialized) {
+        await SupabaseService.initialize();
+      }
       final response = await _repository.signUpWithEmail(
         email: email.trim().toLowerCase(),
         password: password,
@@ -161,6 +165,9 @@ class AuthService {
     if (passErr != null) return AuthResult.failure(passErr);
 
     try {
+      if (!SupabaseService.isInitialized) {
+        await SupabaseService.initialize();
+      }
       final response = await _repository.signInWithEmail(
         email: email.trim().toLowerCase(),
         password: password,
@@ -186,6 +193,9 @@ class AuthService {
     if (emailErr != null) return AuthResult.failure(emailErr);
 
     try {
+      if (!SupabaseService.isInitialized) {
+        await SupabaseService.initialize();
+      }
       final redirectTo = kIsWeb ? Uri.base.origin : null;
       await _repository.resetPasswordForEmail(
         email.trim().toLowerCase(),
@@ -214,6 +224,9 @@ class AuthService {
     if (passErr != null) return AuthResult.failure(passErr);
 
     try {
+      if (!SupabaseService.isInitialized) {
+        await SupabaseService.initialize();
+      }
       final response = await _repository.verifyRecoveryOtp(
         email: email.trim().toLowerCase(),
         token: token.trim(),
@@ -288,15 +301,36 @@ class AuthService {
       }
       return error.message;
     }
+    if (error is PlatformException) {
+      final msg = error.message?.trim();
+      return msg != null && msg.isNotEmpty
+          ? 'Device service error ($msg).'
+          : 'Device service error (${error.code}). Please try again.';
+    }
     final raw = error.toString().toLowerCase();
     if (error is SocketException ||
         error is TimeoutException ||
+        error is HandshakeException ||
+        error is TlsException ||
+        error is HttpException ||
         raw.contains('socketexception') ||
         raw.contains('clientexception') ||
+        raw.contains('handshake') ||
+        raw.contains('certificate') ||
         raw.contains('failed host lookup') ||
         raw.contains('network is unreachable') ||
+        raw.contains('connection closed') ||
+        raw.contains('connection terminated') ||
+        raw.contains('timed out') ||
         raw.contains('connection refused')) {
       return 'Network error. Please check your internet connection.';
+    }
+    final detail = error.toString().trim();
+    final shortDetail = detail.length > 140
+        ? '${detail.substring(0, 140)}...'
+        : detail;
+    if (shortDetail.isNotEmpty) {
+      return 'Authentication failed (${error.runtimeType}): $shortDetail';
     }
     return 'Authentication failed. Please try again.';
   }

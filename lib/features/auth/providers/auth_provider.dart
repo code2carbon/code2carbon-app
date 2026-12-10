@@ -41,6 +41,9 @@ class AuthProvider extends ChangeNotifier {
     _detectRecoveryUrlError();
 
     if (!SupabaseService.isInitialized) {
+      await SupabaseService.initialize();
+    }
+    if (!SupabaseService.isInitialized) {
       _isInitialized = true;
       return;
     }
@@ -49,6 +52,9 @@ class AuthProvider extends ChangeNotifier {
       if (!_isInitialized) {
         _authSub ??= _repository.onAuthStateChange.listen(
           _handleAuthStateChange,
+          onError: (Object error, StackTrace _) {
+            debugPrint('Auth state stream notice: $error');
+          },
         );
         _isInitialized = true;
       }

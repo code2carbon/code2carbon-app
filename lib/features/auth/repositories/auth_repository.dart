@@ -7,8 +7,11 @@ class AuthRepository {
   SupabaseClient get _client {
     final client = SupabaseService.clientOrNull;
     if (client == null) {
-      throw const AppException(
-        'Supabase is not initialized. Check your connection configuration.',
+      final initErr = SupabaseService.lastInitError;
+      throw AppException(
+        initErr != null && initErr.isNotEmpty
+            ? 'Supabase is not initialized ($initErr). Check your connection configuration.'
+            : 'Supabase is not initialized. Check your connection configuration.',
       );
     }
     return client;
