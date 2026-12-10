@@ -181,6 +181,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const EcoBotChatDrawer(),
     );

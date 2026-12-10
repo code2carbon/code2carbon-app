@@ -23,6 +23,6 @@
 | 9 | **Final Calculation Summary** | `final_summary_tab.dart` | `VERIFIED` | `AppColors.heroGreenGradient` hero card + open-canvas hairline-divided Scope, Category, Snapshot & Report sections, 2-col `AppCard` intensity tiles, `AppButton` actions & `360×640` test (`100/100` tests) |
 | 10 | **Net-Zero Planner** | `net_zero_planner_screen.dart` + `planner/widgets/*` | `VERIFIED` | `AppBadge` baseline context, `AppCard` KPI tiles (`>= 11.5 px`), open-canvas `TrajectoryChartWidget` with dashed/solid legend, crisp border-tinted `InitiativeCard` (`AppDurations.feedback` / reduced-motion) & `360×640` test (`101/101` tests) |
 | 11 | **Reports & History** | `pdf_preview_screen.dart`, `report_history_screen.dart` | `VERIFIED` | Flat hairline AppBars, `AppButton` Draft/Finalize bottom bar, semantic archive `AppCard`s + `AppBadge`s + `AppStateView` & `360×640` test (`102/102` tests) |
-| 12 | **EcoBot Assistant** | `ecobot_chat_drawer.dart` | `PENDING` | — |
+| 12 | **EcoBot Assistant** | `ecobot_chat_drawer.dart` | `VERIFIED` | `AppRadius.xl` bottom sheet + fresh blue AI header, vector prompt chips, `AppTypography.bodyMedium` bubbles, keyboard-aware composer with `AppIconButton` Send, `dispose()` & reduced-motion scroll (`103/103` tests) |
 | 13 | **Team & Permissions** | `team_management_screen.dart`, `invite_staff_dialog.dart`, `member_permissions_sheet.dart` | `PENDING` | — |
 

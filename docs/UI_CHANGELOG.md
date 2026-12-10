@@ -269,3 +269,16 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`8.0s`).
 - `flutter test`: **102 / 102 passed** (`All tests passed!`).
 
+---
+
+## [Screen 12] — EcoBot Assistant (2026-12-10)
+
+### Changed
+- `lib/app/main_navigation_shell.dart`: Added `useSafeArea: true` to `_showEcoBotModal()` so the EcoBot bottom sheet clears the Android status bar smoothly when the keyboard opens.
+- `lib/features/chatbot/widgets/ecobot_chat_drawer.dart`: Eliminated Android keyboard rise stutter by isolating `MediaQuery.viewInsetsOf(context).bottom` into a single leaf `_KeyboardInsetSpacer` widget (avoiding per-frame chip/bubble/font rebuilds during IME animation) + adding `FocusNode` scroll-to-bottom on focus; upgraded the chat thread onto `#F7F9F7` with white card-style assistant bubbles, structured bold bullet formatting (`_FormattedBotResponse`), subtle timestamps, modern pill-shaped `_ChatComposer`, `AppRadius.xl` corners, `#2563EB` AI header with online status dot, vector quick-prompt chips, and `dispose()` cleanup.
+- `test/design_system_test.dart`: Added `Screen 12 - EcoBotChatDrawer renders cleanly, answers prompts & clears on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`5.3s`).
+- `flutter test`: **103 / 103 passed** (`All tests passed!`).
+

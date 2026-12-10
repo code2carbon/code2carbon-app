@@ -15,6 +15,7 @@ import 'package:code2carbon/features/calculator/widgets/solar_offset_widget.dart
 import 'package:code2carbon/features/calculator/widgets/tree_offset_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/vehicle_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/waste_offset_widget.dart';
+import 'package:code2carbon/features/chatbot/widgets/ecobot_chat_drawer.dart';
 import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
 import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
@@ -754,6 +755,38 @@ void main() {
     await tester.pump();
 
     expect(find.text('Accredited Carbon Report'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 12 - EcoBotChatDrawer renders cleanly, answers prompts & clears on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(body: EcoBotChatDrawer()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('EcoBot Assistant'), findsOneWidget);
+    expect(find.text('📊 My Campus Summary'), findsOneWidget);
+
+    await tester.tap(find.text('📊 My Campus Summary'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Guest Preview mode'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'How does solar help?');
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Solar PV Clean Offsets'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear Chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chat cleared. How can I assist you?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
