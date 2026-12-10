@@ -223,5 +223,57 @@ void main() {
     await tester.pump();
     expect(find.text('Carbon Intelligence Hub'), findsOneWidget);
   });
+
+  testWidgets(
+      'DashboardKpiGrid & ScopeDonutChart format >=10t figures with 2 decimal precision',
+      (WidgetTester tester) async {
+    const data = dash.DashboardDataModel(
+      institutionName: 'PCCOE Nigdi',
+      periodLabel: 'FY 2026-27',
+      auditStatus: 'Verified Snapshot',
+      hasComparison: false,
+      totalGrossTons: 21.36,
+      totalNetTons: 10.98,
+      totalOffsetsTons: 10.38,
+      scope1Tons: 12.34,
+      scope2Tons: 5.02,
+      scope3Tons: 4.00,
+      grossYoyPct: 0,
+      scope1YoyPct: 0,
+      scope2YoyPct: 0,
+      scope3YoyPct: 0,
+      perCapitaTons: 0.01,
+      perSqmKg: 0.5,
+      esgGrade: 'A · Gold Standard',
+      totalPopulation: 1000,
+      builtUpAreaSqm: 20000,
+      monthlyTrends: [],
+      categories: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: const [
+                DashboardKpiGrid(data: data),
+                ScopeDonutChart(data: data),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('10.98'), findsOneWidget);
+    expect(find.text('21.36 t'), findsNWidgets(3));
+    expect(find.text('-10.38 t'), findsOneWidget);
+    expect(find.text('12.34 t'), findsOneWidget);
+    expect(find.text('11.0'), findsNothing);
+    expect(find.text('21.4 t'), findsNothing);
+    expect(find.text('-10.4 t'), findsNothing);
+  });
 }
 

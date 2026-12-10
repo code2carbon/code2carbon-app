@@ -13,8 +13,7 @@ class DashboardKpiGrid extends StatelessWidget {
     required this.data,
   });
 
-  String _fmtTons(double v) =>
-      v.abs() < 10 ? v.toStringAsFixed(2) : v.toStringAsFixed(1);
+  String _fmtTons(double v) => v.toStringAsFixed(2);
 
   @override
   Widget build(BuildContext context) {
@@ -314,11 +313,15 @@ class _KpiTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            value,
-            style: AppTypography.displaySmall.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppTypography.displaySmall.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xs - 2),

@@ -113,9 +113,7 @@ class DashboardProvider extends ChangeNotifier {
 
     // Wait for all accessible category providers to finish before switching away from
     // the persisted DB snapshot so staggered network arrivals never swing Net up/down.
-    final useSavedFallback = (!categoriesReady ||
-            (live.grossEmissionsKg == 0 && live.totalOffsetsKg == 0)) &&
-        savedActive != null;
+    final useSavedFallback = !categoriesReady && savedActive != null;
     final effectiveSnapshot = useSavedFallback ? savedActive : live;
 
     final isPersistedAndSynced = savedActive != null &&

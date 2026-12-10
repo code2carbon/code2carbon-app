@@ -56,7 +56,7 @@ class MonthlyTrendChart extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.xs),
               AppBadge(
-                label: 'Avg ${avg.toStringAsFixed(1)}t',
+                label: 'Avg ${avg.toStringAsFixed(2)} t',
                 icon: Icons.show_chart_rounded,
                 tone: AppBadgeTone.neutral,
               ),
@@ -166,7 +166,7 @@ class MonthlyTrendChart extends StatelessWidget {
                               ? monthlyData[idx].month
                               : '';
                           return LineTooltipItem(
-                            '$month: ${spot.y.toStringAsFixed(1)} tCO₂e',
+                            '$month: ${spot.y.toStringAsFixed(2)} tCO₂e',
                             AppTypography.meta.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,

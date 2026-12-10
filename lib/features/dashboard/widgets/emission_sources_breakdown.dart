@@ -104,7 +104,7 @@ class _HotspotItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '${cat.tons < 10 ? cat.tons.toStringAsFixed(2) : cat.tons.toStringAsFixed(1)} tCO₂e · ${cat.percentage.toStringAsFixed(0)}% of total',
+                    '${cat.tons.toStringAsFixed(2)} tCO₂e · ${cat.percentage.toStringAsFixed(0)}% of total',
                     style: AppTypography.meta,
                   ),
                 ],

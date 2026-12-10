@@ -145,11 +145,17 @@ class _ScopeDonutChartState extends State<ScopeDonutChart> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '${total < 10 ? total.toStringAsFixed(2) : total.toStringAsFixed(1)}t',
-                      style: AppTypography.displaySmall.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 96),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${total.toStringAsFixed(2)} t',
+                          style: AppTypography.displaySmall.copyWith(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                     Text(
@@ -286,7 +292,7 @@ class _ScopeLegendTile extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${tons < 10 ? tons.toStringAsFixed(1) : tons.toStringAsFixed(0)} t (${pct.toStringAsFixed(0)}%)',
+                  '${tons.toStringAsFixed(2)} t (${pct.toStringAsFixed(0)}%)',
                   style: AppTypography.meta.copyWith(
                     fontWeight: FontWeight.w700,
                     color: color,
