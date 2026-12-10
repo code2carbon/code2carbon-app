@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../models/member_models.dart';
 import '../providers/members_provider.dart';
 
@@ -81,13 +83,7 @@ class _MemberPermissionsSheetState extends State<MemberPermissionsSheet> {
     }
 
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Permissions saved.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackBar.success(context, res.message ?? 'Permissions saved.');
   }
 
   Future<void> _resetDefaults() async {
@@ -111,184 +107,272 @@ class _MemberPermissionsSheetState extends State<MemberPermissionsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final isOwnerTarget = widget.member.role == 'owner';
+    final canEditAny = !widget.readOnly && !isOwnerTarget;
+
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.88,
       ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.borderSubtle,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+      child: Material(
+        color: AppColors.cardBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: AppSpacing.sheetPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.textMuted.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                  ),
+                ),
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Module Permissions',
-                      style: AppTypography.titleMedium,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Module Permissions',
+                            style: AppTypography.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xxs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                widget.member.fullName,
+                                style: AppTypography.bodySmall,
+                              ),
+                              AppBadge(
+                                label: widget.member.role.toUpperCase(),
+                                tone: isOwnerTarget
+                                    ? AppBadgeTone.primary
+                                    : (widget.member.role == 'admin'
+                                        ? AppBadgeTone.info
+                                        : AppBadgeTone.neutral),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    Text(
-                      '${widget.member.fullName} (${widget.member.role.toUpperCase()})',
-                      style: AppTypography.bodySmall,
+                    AppIconButton(
+                      tooltip: 'Close',
+                      icon: Icons.close_rounded,
+                      onPressed: () => Navigator.pop(context),
                     ),
                   ],
                 ),
-              ),
-              if (!widget.readOnly && widget.member.role != 'owner')
-                TextButton(
-                  onPressed: _isSaving ? null : _resetDefaults,
-                  child: const Text('Reset Defaults'),
-                ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          if (_errorText != null) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                _errorText!,
-                style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12),
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView.separated(
-                    itemCount: _matrix.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final p = _matrix[index];
-                      final isMembersRestricted =
-                          p.module == AppModule.members && !widget.actorIsOwner;
-                      final canEditRow = !widget.readOnly &&
-                          widget.member.role != 'owner' &&
-                          !isMembersRestricted;
-
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppModule.labelFor(p.module),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                                color: AppColors.dark,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: 6,
-                              children: [
-                                _PermChip(
-                                  label: 'View',
-                                  value: p.canView,
-                                  enabled: canEditRow,
-                                  onChanged: (v) => _updatePerm(
-                                    index,
-                                    p.copyWith(canView: v),
-                                  ),
-                                ),
-                                _PermChip(
-                                  label: 'Create',
-                                  value: p.canCreate,
-                                  enabled: canEditRow,
-                                  onChanged: (v) => _updatePerm(
-                                    index,
-                                    p.copyWith(
-                                      canCreate: v,
-                                      canView: v ? true : p.canView,
-                                    ),
-                                  ),
-                                ),
-                                _PermChip(
-                                  label: 'Update',
-                                  value: p.canUpdate,
-                                  enabled: canEditRow,
-                                  onChanged: (v) => _updatePerm(
-                                    index,
-                                    p.copyWith(
-                                      canUpdate: v,
-                                      canView: v ? true : p.canView,
-                                    ),
-                                  ),
-                                ),
-                                _PermChip(
-                                  label: 'Delete',
-                                  value: p.canDelete,
-                                  enabled: canEditRow,
-                                  onChanged: (v) => _updatePerm(
-                                    index,
-                                    p.copyWith(
-                                      canDelete: v,
-                                      canView: v ? true : p.canView,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          if (!widget.readOnly && widget.member.role != 'owner') ...[
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Text(
-                      'Save Module Permissions',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                if (canEditAny) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppButton.text(
+                      label: 'Reset Defaults',
+                      icon: Icons.restart_alt_rounded,
+                      onPressed: _isSaving ? null : _resetDefaults,
                     ),
+                  ),
+                ],
+                const Divider(
+                  height: AppSpacing.sm,
+                  color: AppColors.borderDivider,
+                ),
+                if (widget.readOnly || isOwnerTarget) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            isOwnerTarget
+                                ? 'Institution Owners have unrestricted access across all modules.'
+                                : 'Read-only preview of your active module permissions.',
+                            style: AppTypography.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                if (_errorText != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      _errorText!,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                Expanded(
+                  child: _isLoading
+                      ? const Center(
+                          child: SingleChildScrollView(
+                            child: AppStateView.loading(
+                              title: 'Loading permissions...',
+                            ),
+                          ),
+                        )
+                      : (_errorText != null && _matrix.isEmpty)
+                          ? AppStateView.error(
+                              title: 'Permissions Unavailable',
+                              message: _errorText!,
+                              onAction: _load,
+                            )
+                          : ListView.separated(
+                              itemCount: _matrix.length,
+                              separatorBuilder: (_, _) => const Divider(
+                                height: 1,
+                                color: AppColors.borderDivider,
+                              ),
+                              itemBuilder: (context, index) {
+                                final p = _matrix[index];
+                                final isMembersRestricted =
+                                    p.module == AppModule.members &&
+                                    !widget.actorIsOwner;
+                                final canEditRow =
+                                    canEditAny && !isMembersRestricted;
+
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.sm,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              AppModule.labelFor(p.module),
+                                              style: AppTypography.labelLarge,
+                                            ),
+                                          ),
+                                          if (isMembersRestricted)
+                                            const AppBadge(
+                                              label: 'Owner Only',
+                                              tone: AppBadgeTone.neutral,
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Wrap(
+                                        spacing: AppSpacing.xs,
+                                        runSpacing: AppSpacing.xxs + 2,
+                                        children: [
+                                          _PermChip(
+                                            label: 'View',
+                                            value: p.canView,
+                                            enabled: canEditRow,
+                                            onChanged: (v) => _updatePerm(
+                                              index,
+                                              p.copyWith(canView: v),
+                                            ),
+                                          ),
+                                          _PermChip(
+                                            label: 'Create',
+                                            value: p.canCreate,
+                                            enabled: canEditRow,
+                                            onChanged: (v) => _updatePerm(
+                                              index,
+                                              p.copyWith(
+                                                canCreate: v,
+                                                canView: v ? true : p.canView,
+                                              ),
+                                            ),
+                                          ),
+                                          _PermChip(
+                                            label: 'Update',
+                                            value: p.canUpdate,
+                                            enabled: canEditRow,
+                                            onChanged: (v) => _updatePerm(
+                                              index,
+                                              p.copyWith(
+                                                canUpdate: v,
+                                                canView: v ? true : p.canView,
+                                              ),
+                                            ),
+                                          ),
+                                          _PermChip(
+                                            label: 'Delete',
+                                            value: p.canDelete,
+                                            enabled: canEditRow,
+                                            onChanged: (v) => _updatePerm(
+                                              index,
+                                              p.copyWith(
+                                                canDelete: v,
+                                                canView: v ? true : p.canView,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                ),
+                if (canEditAny) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppButton.primary(
+                    label: 'Save Module Permissions',
+                    isLoading: _isSaving,
+                    onPressed: _save,
+                  ),
+                ],
+              ],
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -320,8 +404,7 @@ class _PermChip extends StatelessWidget {
     return FilterChip(
       label: Text(
         label,
-        style: TextStyle(
-          fontSize: 11.5,
+        style: AppTypography.meta.copyWith(
           fontWeight: FontWeight.w600,
           color: value ? AppColors.primaryDark : AppColors.textSecondary,
         ),
@@ -330,9 +413,16 @@ class _PermChip extends StatelessWidget {
       onSelected: enabled ? onChanged : null,
       selectedColor: AppColors.primaryLight,
       checkmarkColor: AppColors.primaryDark,
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.surfaceSubtle,
+      side: BorderSide(
+        color: value
+            ? AppColors.primary.withValues(alpha: 0.35)
+            : AppColors.borderSubtle,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
       visualDensity: VisualDensity.compact,
     );
   }
 }
-

@@ -21,6 +21,11 @@ import 'package:code2carbon/features/home/screens/home_screen.dart';
 import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
 import 'package:code2carbon/features/institutions/widgets/workspace_switcher_sheet.dart';
 import 'package:code2carbon/features/members/models/member_models.dart';
+import 'package:code2carbon/features/members/providers/members_provider.dart';
+import 'package:code2carbon/features/members/screens/team_management_screen.dart';
+import 'package:code2carbon/features/members/services/member_service.dart';
+import 'package:code2carbon/features/members/widgets/invite_staff_dialog.dart';
+import 'package:code2carbon/features/members/widgets/member_permissions_sheet.dart';
 import 'package:code2carbon/features/planner/screens/net_zero_planner_screen.dart';
 import 'package:code2carbon/features/planner/widgets/initiative_card.dart';
 import 'package:code2carbon/features/reports/screens/pdf_preview_screen.dart';
@@ -789,5 +794,87 @@ void main() {
     expect(find.text('Chat cleared. How can I assist you?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'Screen 13 - TeamManagementScreen, InviteStaffDialog & MemberPermissionsSheet render cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const TeamManagementScreen(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Team & Permissions'), findsOneWidget);
+    expect(find.text('Workspace Required'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final membersProvider = _FakeMembersProvider();
+    addTearDown(membersProvider.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: InviteStaffDialog(
+            institutionId: 'inst-1',
+            actorRole: 'owner',
+            membersProvider: membersProvider,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Invite Staff Member'), findsOneWidget);
+    expect(find.text('Generate Invitation Token'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final member = InstitutionMemberDetail(
+      membershipId: 'mem-1',
+      institutionId: 'inst-1',
+      userId: 'user-2',
+      role: 'editor',
+      status: 'active',
+      fullName: 'Prof. Anita Rao',
+      email: 'anita@campus.edu',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: MemberPermissionsSheet(
+            member: member,
+            membersProvider: membersProvider,
+            actorIsOwner: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Module Permissions'), findsOneWidget);
+    expect(find.text('Vehicles'), findsOneWidget);
+    expect(find.text('Save Module Permissions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _FakeMembersProvider extends MembersProvider {
+  @override
+  Future<List<ModulePermission>> loadMemberMatrix({
+    required String membershipId,
+    required String role,
+  }) async {
+    return MemberService.buildEffectiveMatrix(
+      role: role,
+      overrides: const [],
+    );
+  }
 }
 

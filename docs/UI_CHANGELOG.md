@@ -282,3 +282,18 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`5.3s`).
 - `flutter test`: **103 / 103 passed** (`All tests passed!`).
 
+---
+
+## [Screen 13] — Team & Permissions (2026-12-10)
+
+### Changed
+- `lib/features/members/screens/team_management_screen.dart`: Migrated AppBar & TabBar onto clean hairline `AppColors.cardBg` styling (`AppTypography.titleMedium`, `AppIconButton` refresh, zero-divider indicator polish); added `Workspace Required`, loading, error-with-retry, empty, and admin-access `AppStateView` views; upgraded member and invitation rows onto `AppCard` with `Wrap`-safe `AppBadge` role (`OWNER`, `ADMIN`, `EDITOR`, `VIEWER`), status (`INACTIVE`, `PENDING`, `ACCEPTED`, `REVOKED`), `PopupMenuButton` with icons, `AppConfirmDialog` for member status toggling and invitation revocation, `AppBottomSheet` `_RoleChoiceCard` selector replacing legacy `SimpleDialog`, and `AppSnackBar` feedback.
+- `lib/features/members/widgets/invite_staff_dialog.dart`: Migrated onto `AppBottomSheet`, `AppTextField`, `AppDropdownField`, `AppButton.primary` / `AppButton.outlined`, semantic `AppColors.error` alert banner, `_CreatedTokenCard` (`AppCard` + monospace selectable box), and `AppSnackBar.success` copy confirmation while keeping full direct-mount widget test compatibility.
+- `lib/features/members/widgets/member_permissions_sheet.dart`: Aligned sheet chrome to `AppRadius.xl` + `AppColors.cardBg` + `SafeArea`, uncrowded the header (`Module Permissions` + `AppIconButton` close cleanly above `Reset Defaults` `AppButton.text` so narrow `360 px` viewports never squeeze), added owner/read-only notice banner & `Owner Only` badge, wrapped `AppStateView.loading` cleanly, upgraded `_PermChip` borders/typography (`AppTypography.meta`), and used `AppButton.primary` + `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 13 - TeamManagementScreen, InviteStaffDialog & MemberPermissionsSheet render cleanly on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`12.5s`).
+- `flutter test`: **104 / 104 passed** (`All tests passed!`).
+
+
