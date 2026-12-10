@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../attachments/providers/attachment_provider.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../calculator/providers/calculation_snapshot_provider.dart';
@@ -76,30 +79,14 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     });
 
     if (finalize) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Finalize Report Version?'),
-          content: const Text(
+      final confirm = await AppConfirmDialog.show(
+        context,
+        title: 'Finalize Report Version?',
+        message:
             'Finalizing creates an immutable audit record stored in Supabase Storage. Finalized versions cannot be modified or overwritten.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Finalize & Archive'),
-            ),
-          ],
-        ),
+        confirmLabel: 'Finalize & Archive',
       );
-      if (confirm != true || !mounted) return;
+      if (!confirm || !mounted) return;
     }
 
     final res = await _reportProvider.generateAndArchiveReport(
@@ -135,24 +122,34 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
         'CarbonTrack_${rawName.replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_')}_Audit.pdf';
 
     return Scaffold(
+      backgroundColor: AppColors.lightBg,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Accredited Carbon Report',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: AppTypography.titleMedium.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.dark,
-        elevation: 1,
+        backgroundColor: AppColors.cardBg,
+        foregroundColor: AppColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.borderSubtle),
+        ),
         actions: [
           if (hasWorkspace)
-            IconButton(
+            AppIconButton(
               tooltip: 'Report History',
-              icon: const Icon(Icons.history_rounded),
+              icon: Icons.history_rounded,
+              color: AppColors.textPrimary,
               onPressed: _openHistory,
             ),
-          IconButton(
+          AppIconButton(
             tooltip: 'Share PDF',
-            icon: const Icon(Icons.share_outlined),
+            icon: Icons.share_outlined,
+            color: AppColors.textPrimary,
             onPressed: () async {
               final pdfBytes = await _buildPdfBytes();
               await Printing.sharePdf(
@@ -161,6 +158,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
               );
             },
           ),
+          const SizedBox(width: AppSpacing.xxs),
         ],
       ),
       body: ListenableBuilder(
@@ -169,89 +167,98 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
           return Column(
             children: [
               if (_reportProvider.isArchiving)
-                const LinearProgressIndicator(minHeight: 3),
+                const LinearProgressIndicator(
+                  minHeight: 3,
+                  color: AppColors.primary,
+                  backgroundColor: AppColors.primaryLight,
+                ),
               if (_archiveError != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    0,
                   ),
-                  color: const Color(0xFFFEF2F2),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.error_outline_rounded,
-                        color: AppColors.error,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _archiveError!,
-                          style: const TextStyle(
-                            color: Color(0xFF991B1B),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                  child: AppCard(
+                    backgroundColor: const Color(0xFFFDEDEC),
+                    borderColor: const Color(0xFFF5B7B1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: AppColors.error,
+                          size: 18,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            _archiveError!,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: const Color(0xFFA93226),
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 16),
-                        onPressed: () => setState(() => _archiveError = null),
-                        constraints: const BoxConstraints(),
-                        padding: EdgeInsets.zero,
-                      ),
-                    ],
+                        AppIconButton(
+                          tooltip: 'Dismiss',
+                          icon: Icons.close_rounded,
+                          color: const Color(0xFFA93226),
+                          onPressed: () => setState(() => _archiveError = null),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               if (_archiveSuccess != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    0,
                   ),
-                  color: const Color(0xFFECFDF5),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.check_circle_outline_rounded,
-                        color: AppColors.primaryDark,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _archiveSuccess!,
-                          style: const TextStyle(
-                            color: Color(0xFF065F46),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                  child: AppCard(
+                    backgroundColor: AppColors.primaryLight,
+                    borderColor: AppColors.primary.withValues(alpha: 0.35),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline_rounded,
+                          color: AppColors.primaryDark,
+                          size: 18,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            _archiveSuccess!,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.primaryDark,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: _openHistory,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primaryDark,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        AppButton.text(
+                          label: 'View History',
+                          onPressed: _openHistory,
                         ),
-                        child: const Text(
-                          'View History',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        AppIconButton(
+                          tooltip: 'Dismiss',
+                          icon: Icons.close_rounded,
+                          color: AppColors.primaryDark,
+                          onPressed: () =>
+                              setState(() => _archiveSuccess = null),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 16),
-                        onPressed: () => setState(() => _archiveSuccess = null),
-                        constraints: const BoxConstraints(),
-                        padding: EdgeInsets.zero,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               Expanded(
@@ -275,11 +282,11 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
               builder: (context, _) {
                 return Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
                   ),
                   decoration: const BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.cardBg,
                     border: Border(
                       top: BorderSide(color: AppColors.borderSubtle),
                     ),
@@ -289,26 +296,23 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: AppButton.outlined(
+                            label: 'Save Draft',
+                            icon: Icons.save_outlined,
+                            expand: true,
                             onPressed: _reportProvider.isArchiving
                                 ? null
                                 : () => _archiveReport(finalize: false),
-                            icon: const Icon(Icons.save_outlined, size: 18),
-                            label: const Text('Save Draft'),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: FilledButton.icon(
+                          child: AppButton.primary(
+                            label: 'Finalize Report',
+                            icon: Icons.verified_outlined,
                             onPressed: _reportProvider.isArchiving
                                 ? null
                                 : () => _archiveReport(finalize: true),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                            ),
-                            icon: const Icon(Icons.verified_outlined, size: 18),
-                            label: const Text('Finalize Report'),
                           ),
                         ),
                       ],

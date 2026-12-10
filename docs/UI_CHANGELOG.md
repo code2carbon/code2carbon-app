@@ -256,3 +256,16 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`5.3s`).
 - `flutter test`: **101 / 101 passed** (`All tests passed!`).
 
+---
+
+## [Screen 11] — Reports & History (2026-12-10)
+
+### Changed
+- `lib/features/reports/screens/pdf_preview_screen.dart`: Migrated AppBar onto flat `AppTheme` styling (`elevation: 0`, `1 px` `AppColors.borderSubtle` bottom divider, `AppTypography.titleMedium`, `AppIconButton`), replaced error/success banners with semantic `AppCard`s (`AppButton.text` **View History**), replaced finalization confirmation dialog with `AppConfirmDialog`, and migrated the bottom bar onto `AppButton.outlined` (**Save Draft**) + `AppButton.primary` (**Finalize Report**).
+- `lib/features/reports/screens/report_history_screen.dart`: Migrated AppBar (`Audit Report Archive`), FAB (`Generate Report` at `AppRadius.md`), signed-out/loading/error/empty states onto `AppStateView`, archived report items onto `AppCard` + `AppBadge` (`vN`, `FINALIZED`/`DRAFT`) with `>= 11.5 px` typography and responsive compact-width action wrapping (`Open PDF`, `Finalize`, `Delete Draft`), `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 11 - PdfPreviewScreen & ReportHistoryScreen render cleanly on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`8.0s`).
+- `flutter test`: **102 / 102 passed** (`All tests passed!`).
+

@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/institution_report_model.dart';
@@ -39,12 +40,9 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
     final res = await _reportProvider.getDownloadUrl(report);
     if (!mounted) return;
     if (!res.success || res.url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res.message ?? 'Could not create signed download URL.'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.error(
+        context,
+        res.message ?? 'Could not create signed download URL.',
       );
       return;
     }
@@ -53,86 +51,46 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
       mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
     );
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open PDF URL.'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnackBar.error(context, 'Could not open PDF URL.');
     }
   }
 
   Future<void> _finalizeDraft(InstitutionReport report) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Finalize Report v${report.versionNumber}?'),
-        content: const Text(
+    final confirm = await AppConfirmDialog.show(
+      context,
+      title: 'Finalize Report v${report.versionNumber}?',
+      message:
           'Finalized reports become immutable and cannot be modified or deleted. To make edits later, generate a new version.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Finalize'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Finalize',
     );
-    if (confirm != true || !mounted) return;
+    if (!confirm || !mounted) return;
 
     final res = await _reportProvider.finalizeReport(report);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Report finalized.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to finalize report.');
+    }
   }
 
   Future<void> _deleteDraft(InstitutionReport report) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete Draft v${report.versionNumber}?'),
-        content: Text('Delete "${report.reportTitle}" from report history?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirm = await AppConfirmDialog.show(
+      context,
+      title: 'Delete Draft v${report.versionNumber}?',
+      message: 'Delete "${report.reportTitle}" from report history?',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (confirm != true || !mounted) return;
+    if (!confirm || !mounted) return;
 
     final res = await _reportProvider.deleteDraftReport(report);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Deleted.'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Draft deleted.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to delete draft.');
+    }
   }
 
   @override
@@ -145,19 +103,28 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Audit Report Archive',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: AppTypography.titleMedium.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.dark,
-        elevation: 1,
+        backgroundColor: AppColors.cardBg,
+        foregroundColor: AppColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.borderSubtle),
+        ),
         actions: [
-          IconButton(
+          AppIconButton(
             tooltip: 'Refresh history',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: Icons.refresh_rounded,
+            color: AppColors.textPrimary,
             onPressed: _reportProvider.load,
           ),
+          const SizedBox(width: AppSpacing.xxs),
         ],
       ),
       floatingActionButton: canCreate
@@ -168,243 +135,80 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                   MaterialPageRoute(builder: (_) => const PdfPreviewScreen()),
                 );
               },
+              elevation: 0,
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
-              icon: const Icon(Icons.picture_as_pdf_rounded),
-              label: const Text('Generate Report'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              icon: const Icon(Icons.picture_as_pdf_rounded, size: 19),
+              label: Text('Generate Report', style: AppTypography.button),
             )
           : null,
       body: ListenableBuilder(
         listenable: Listenable.merge([_workspace, _reportProvider]),
         builder: (context, _) {
           if (!_workspace.hasActiveWorkspace) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
+            return const AppStateView.empty(
+              icon: Icons.history_edu_rounded,
+              title: 'Workspace Required',
+              message:
                   'Sign in and select an institution workspace to access archived audit reports.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
             );
           }
 
           if (_reportProvider.isLoading && !_reportProvider.hasLoaded) {
-            return const Center(child: CircularProgressIndicator());
+            return const AppStateView.loading(
+              title: 'Loading archived reports...',
+            );
           }
 
           if (_reportProvider.errorMessage != null &&
               _reportProvider.reports.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _reportProvider.errorMessage!,
-                      style: const TextStyle(color: AppColors.error),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _reportProvider.load,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
+            return AppStateView.error(
+              title: 'Unable to Load Archive',
+              message: _reportProvider.errorMessage!,
+              actionLabel: 'Retry',
+              onAction: _reportProvider.load,
             );
           }
 
           final reports = _reportProvider.reports;
           if (reports.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.history_edu_rounded,
-                      size: 48,
-                      color: AppColors.textMuted,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'No Archived PDF Reports Yet',
-                      style: AppTypography.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Generate and archive a draft or finalized PDF report from your verified calculation snapshot.',
-                      style: AppTypography.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
+            return const AppStateView.empty(
+              icon: Icons.history_edu_rounded,
+              title: 'No Archived PDF Reports Yet',
+              message:
+                  'Generate and archive a draft or finalized PDF report from your verified calculation snapshot.',
             );
           }
 
           return RefreshIndicator(
+            color: AppColors.primary,
             onRefresh: _reportProvider.load,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: reports.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final r = reports[index];
-                final dateStr = r.createdAt != null
-                    ? DateFormat('MMM d, yyyy · HH:mm')
-                        .format(r.createdAt!.toLocal())
-                    : 'Archived';
-
-                return Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: r.isFinalized
-                          ? AppColors.primary.withValues(alpha: 0.35)
-                          : AppColors.borderSubtle,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'v${r.versionNumber}',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.dark,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: r.isFinalized
-                                  ? const Color(0xFFD1FAE5)
-                                  : const Color(0xFFFEF3C7),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  r.isFinalized
-                                      ? Icons.lock_outline_rounded
-                                      : Icons.edit_note_rounded,
-                                  size: 12,
-                                  color: r.isFinalized
-                                      ? const Color(0xFF065F46)
-                                      : const Color(0xFF92400E),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  r.isFinalized ? 'FINALIZED' : 'DRAFT',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: r.isFinalized
-                                        ? const Color(0xFF065F46)
-                                        : const Color(0xFF92400E),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            r.formattedSize,
-                            style: AppTypography.bodySmall.copyWith(fontSize: 11),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        r.reportTitle,
-                        style: GoogleFonts.inter(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.dark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${r.periodName} · Net ${r.netTons.toStringAsFixed(2)} tCO₂e · ${r.factorVersion} / ${r.calculationVersion}',
-                        style: AppTypography.bodySmall,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Generated: $dateStr',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _downloadReport(r),
-                              icon: const Icon(Icons.download_rounded, size: 17),
-                              label: const Text('Open PDF'),
-                            ),
-                          ),
-                          if (r.isDraft && canUpdate) ...[
-                            const SizedBox(width: 8),
-                            ElevatedButton.icon(
-                              onPressed: _reportProvider.isArchiving
-                                  ? null
-                                  : () => _finalizeDraft(r),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                              ),
-                              icon: const Icon(Icons.verified_outlined, size: 16),
-                              label: const Text('Finalize'),
-                            ),
-                          ],
-                          if (r.isDraft && canDelete) ...[
-                            const SizedBox(width: 4),
-                            IconButton(
-                              tooltip: 'Delete Draft',
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                color: AppColors.error,
-                              ),
-                              onPressed: _reportProvider.isArchiving
-                                  ? null
-                                  : () => _deleteDraft(r),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView.separated(
+                  padding: AppSpacing.screenPadding,
+                  itemCount: reports.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final r = reports[index];
+                    return _ReportArchiveCard(
+                      report: r,
+                      canUpdate: canUpdate,
+                      canDelete: canDelete,
+                      isBusy: _reportProvider.isArchiving,
+                      onDownload: () => _downloadReport(r),
+                      onFinalize: () => _finalizeDraft(r),
+                      onDelete: () => _deleteDraft(r),
+                    );
+                  },
+                ),
+              ),
             ),
           );
         },
@@ -413,3 +217,149 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
   }
 }
 
+class _ReportArchiveCard extends StatelessWidget {
+  final InstitutionReport report;
+  final bool canUpdate;
+  final bool canDelete;
+  final bool isBusy;
+  final VoidCallback onDownload;
+  final VoidCallback onFinalize;
+  final VoidCallback onDelete;
+
+  const _ReportArchiveCard({
+    required this.report,
+    required this.canUpdate,
+    required this.canDelete,
+    required this.isBusy,
+    required this.onDownload,
+    required this.onFinalize,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dateStr = report.createdAt != null
+        ? DateFormat('MMM d, yyyy · HH:mm')
+            .format(report.createdAt!.toLocal())
+        : 'Archived';
+
+    return AppCard(
+      backgroundColor: AppColors.cardBg,
+      borderColor: report.isFinalized
+          ? AppColors.primary.withValues(alpha: 0.35)
+          : AppColors.borderSubtle,
+      padding: AppSpacing.cardPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppBadge(
+                label: 'v${report.versionNumber}',
+                tone: AppBadgeTone.neutral,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              AppBadge(
+                label: report.isFinalized ? 'FINALIZED' : 'DRAFT',
+                tone: report.isFinalized
+                    ? AppBadgeTone.success
+                    : AppBadgeTone.warning,
+                icon: report.isFinalized
+                    ? Icons.lock_outline_rounded
+                    : Icons.edit_note_rounded,
+              ),
+              const Spacer(),
+              Text(
+                report.formattedSize,
+                style: AppTypography.meta,
+              ),
+            ],
+          ),
+          const Divider(
+            height: AppSpacing.md + 4,
+            color: AppColors.borderDivider,
+          ),
+          Text(
+            report.reportTitle,
+            style: AppTypography.titleMedium.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            '${report.periodName} · Net ${report.netTons.toStringAsFixed(2)} tCO₂e · ${report.factorVersion} / ${report.calculationVersion}',
+            style: AppTypography.bodySmall,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Generated: $dateStr',
+            style: AppTypography.meta,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 330;
+              final openBtn = AppButton.outlined(
+                label: 'Open PDF',
+                icon: Icons.download_rounded,
+                expand: isCompact,
+                onPressed: onDownload,
+              );
+              final finalizeBtn = report.isDraft && canUpdate
+                  ? AppButton.primary(
+                      label: 'Finalize',
+                      icon: Icons.verified_outlined,
+                      expand: isCompact,
+                      onPressed: isBusy ? null : onFinalize,
+                    )
+                  : null;
+              final deleteBtn = report.isDraft && canDelete
+                  ? AppIconButton(
+                      tooltip: 'Delete Draft',
+                      icon: Icons.delete_outline_rounded,
+                      color: AppColors.error,
+                      backgroundColor: const Color(0xFFFDEDEC),
+                      onPressed: isBusy ? null : onDelete,
+                    )
+                  : null;
+
+              if (isCompact && finalizeBtn != null) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    openBtn,
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        Expanded(child: finalizeBtn),
+                        if (deleteBtn != null) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          deleteBtn,
+                        ],
+                      ],
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: openBtn),
+                  if (finalizeBtn != null) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(child: finalizeBtn),
+                  ],
+                  if (deleteBtn != null) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    deleteBtn,
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

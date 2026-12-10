@@ -22,6 +22,8 @@ import 'package:code2carbon/features/institutions/widgets/workspace_switcher_she
 import 'package:code2carbon/features/members/models/member_models.dart';
 import 'package:code2carbon/features/planner/screens/net_zero_planner_screen.dart';
 import 'package:code2carbon/features/planner/widgets/initiative_card.dart';
+import 'package:code2carbon/features/reports/screens/pdf_preview_screen.dart';
+import 'package:code2carbon/features/reports/screens/report_history_screen.dart';
 import 'package:code2carbon/features/splash/screens/splash_screen.dart';
 import 'package:code2carbon/shared/widgets/custom_app_bar.dart';
 import 'package:code2carbon/shared/widgets/design_system.dart';
@@ -722,6 +724,36 @@ void main() {
     await tester.ensureVisible(allBtn);
     await tester.tap(allBtn);
     await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 11 - PdfPreviewScreen & ReportHistoryScreen render cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const ReportHistoryScreen(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Audit Report Archive'), findsOneWidget);
+    expect(find.text('Workspace Required'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const PdfPreviewScreen(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Accredited Carbon Report'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
