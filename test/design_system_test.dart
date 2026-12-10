@@ -6,6 +6,7 @@ import 'package:code2carbon/features/calculator/screens/calculator_screen.dart';
 import 'package:code2carbon/features/calculator/widgets/energy_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/generator_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/ledger_shared_widgets.dart';
+import 'package:code2carbon/features/calculator/widgets/lpg_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/vehicle_ledger_widget.dart';
 import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
@@ -447,6 +448,40 @@ void main() {
 
     final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
     await tester.tap(find.text('Add GenSet'));
+    await tester.pump();
+
+    expect(
+      tester.widgetList(find.byType(LedgerRecordCard)).length,
+      greaterThan(initialCards),
+    );
+    expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 8d - LpgLedgerWidget separates facilities inside LedgerRecordCard on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: LpgLedgerWidget(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('LPG Dining & Mess'), findsOneWidget);
+    expect(find.text('Add LPG'), findsOneWidget);
+
+    final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
+    await tester.tap(find.text('Add LPG'));
     await tester.pump();
 
     expect(

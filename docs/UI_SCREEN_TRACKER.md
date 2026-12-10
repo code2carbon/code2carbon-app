@@ -15,7 +15,8 @@
 | 8a | **Vehicle Emissions Ledger (+ Ledger Card Standard)** | `ledger_shared_widgets.dart`, `vehicle_ledger_widget.dart` | `VERIFIED` | Added shared `LedgerRecordCard` (`AppCard` + `12 px` gap), `LedgerRecordHeaderRow`, `LedgerHeader`, `LedgerNoticeBanner`, readable form sheet & `360×640` test (`92/92` tests) |
 | 8b | **Energy Emissions Ledger** | `energy_ledger_widget.dart` | `VERIFIED` | Meter `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, Scope 2 emission spotlight, bill attachment bar, `AppBottomSheet` form & `360×640` test (`93/93` tests) |
 | 8c | **Generator Emissions Ledger** | `generator_ledger_widget.dart` | `VERIFIED` | Generator `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, Scope 1 emission spotlight, diesel slip attachment bar, `AppBottomSheet` form & `360×640` test (`94/94` tests) |
-| 8d–8h | **Remaining Activity Ledgers (One at a Time)** | `lpg` → `paper` → `solar` → `tree` → `waste` + `record_attachments_sheet.dart` | `PENDING` | Next screen: **8d — LPG & Canteen Emissions Ledger** (`lpg_ledger_widget.dart`) |
+| 8d | **LPG & Canteen Emissions Ledger** | `lpg_ledger_widget.dart` | `VERIFIED` | Dining `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, Scope 1 emission spotlight, `AppBottomSheet` form & `360×640` test (`95/95` tests) |
+| 8e–8h | **Remaining Activity Ledgers (One at a Time)** | `paper` → `solar` → `tree` → `waste` + `record_attachments_sheet.dart` | `PENDING` | Next screen: **8e — Paper Emissions Ledger** (`paper_ledger_widget.dart`) |
 | 9 | **Final Calculation Summary** | `final_summary_tab.dart` | `PENDING` | — |
 | 10 | **Net-Zero Planner** | `net_zero_planner_screen.dart` + `planner/widgets/*` | `PENDING` | — |
 | 11 | **Reports & History** | `pdf_preview_screen.dart`, `report_history_screen.dart` | `PENDING` | — |

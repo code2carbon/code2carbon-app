@@ -167,3 +167,15 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`33.4s`).
 - `flutter test`: **94 / 94 passed** (`All tests passed!`).
 
+---
+
+## [Screen 8d] — LPG Dining & Mess Emissions Ledger (2026-12-09)
+
+### Changed
+- `lib/features/calculator/widgets/lpg_ledger_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.scope1`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; wrapped all persisted and guest-preview kitchen facilities in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `tCO₂e/mo` Scope 1 emission figures and single-line `Calc:` breakdowns; migrated `_LpgActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppDropdownField`, `AppTextField`, responsive 2-column numeric pairs, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8d - LpgLedgerWidget separates facilities inside LedgerRecordCard on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`29.7s`).
+- `flutter test`: **95 / 95 passed** (`All tests passed!`).
+

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/ledger_models.dart';
@@ -59,10 +60,8 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
   }
 
   Future<void> _openFormSheet({LpgActivity? existing}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    await AppBottomSheet.show<void>(
+      context,
       builder: (_) => _LpgActivityFormSheet(
         existing: existing,
         workspace: _workspace,
@@ -72,40 +71,23 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
   }
 
   Future<void> _confirmDelete(LpgActivity item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete LPG Record?'),
-        content: Text(
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: 'Delete LPG Record?',
+      message:
           'Delete "${item.displayLocation}" (${item.cylinderCount.toStringAsFixed(1)} cyl × ${item.cylinderWeightKg.toStringAsFixed(1)} kg) for ${DateFormat('MMM yyyy').format(item.reportingMonth)}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final res = await _lpgProvider.deleteLpg(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'LPG record deleted.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to delete record.');
+    }
   }
 
   @override
@@ -132,68 +114,40 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(
+        LedgerHeader(
+          icon: Icons.outdoor_grill_rounded,
+          title: 'LPG Dining & Mess',
+          subtitle: 'Scope 1 · Factor: 2.988 kg/kg',
+          accentColor: AppColors.scope1,
+          accentBackground: AppColors.scope1Light,
+          addLabel: 'Add LPG',
           onAdd: canCreate ? () => _openFormSheet() : null,
           onRefresh: _lpgProvider.isLoading ? null : _lpgProvider.load,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.md),
+
         if (!hasPeriod) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFDE68A)),
-            ),
-            child: const Text(
-              'No active reporting period is selected for this institution. Create or select a reporting period first.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          const LedgerNoticeBanner(
+            message:
+                'No active reporting period is selected for this institution. Create or select a reporting period first.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
         ],
+
         LedgerSummaryPill(
           label: 'Saved LPG Records (${items.length})',
           value: '${totalTons.toStringAsFixed(3)} tCO₂e / mo',
-          color: const Color(0xFFD97706),
+          color: AppColors.scope1,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
+
         if (_lpgProvider.isLoading && items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const AppStateView.loading(title: 'Loading LPG dining records...')
         else if (_lpgProvider.errorMessage != null && items.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFECACA)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  _lpgProvider.errorMessage!,
-                  style: const TextStyle(
-                    color: Color(0xFF991B1B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _lpgProvider.load,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ),
+          LedgerNoticeBanner(
+            message: _lpgProvider.errorMessage!,
+            isError: true,
+            onRetry: _lpgProvider.load,
           )
         else if (items.isEmpty)
           LedgerEmptyState(
@@ -208,7 +162,7 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final item = items[index];
               return _PersistedLpgCard(
@@ -220,11 +174,11 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
             },
           ),
           if (canCreate) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             LedgerAddMoreButton(
               onPressed: () => _openFormSheet(),
               label: 'Add Another LPG Facility',
-              color: const Color(0xFF0F172A),
+              color: AppColors.primary,
             ),
           ],
         ],
@@ -238,18 +192,26 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(onAdd: _addLegacyGuestRow),
-        const SizedBox(height: 14),
+        LedgerHeader(
+          icon: Icons.outdoor_grill_rounded,
+          title: 'LPG Dining & Mess',
+          subtitle: 'Scope 1 · Factor: 2.988 kg/kg',
+          accentColor: AppColors.scope1,
+          accentBackground: AppColors.scope1Light,
+          addLabel: 'Add LPG',
+          onAdd: _addLegacyGuestRow,
+        ),
+        const SizedBox(height: AppSpacing.md),
         LedgerSummaryPill(
           label: 'LPG Kitchens Scope 1 Total',
           value: '${totalTons.toStringAsFixed(2)} tCO₂e / yr',
-          color: const Color(0xFFD97706),
+          color: AppColors.scope1,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         if (_engine.lpgRows.isEmpty)
           LedgerEmptyState(
             icon: Icons.outdoor_grill_outlined,
-            message: 'No LPG kitchen rows logged.',
+            message: 'No LPG kitchen rows logged yet.',
             onAdd: _addLegacyGuestRow,
             buttonLabel: 'Add LPG Entry',
           )
@@ -258,7 +220,7 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _engine.lpgRows.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final row = _engine.lpgRows[index];
               return _LegacyLpgCard(
@@ -269,106 +231,14 @@ class _LpgLedgerWidgetState extends State<LpgLedgerWidget> {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           LedgerAddMoreButton(
             onPressed: _addLegacyGuestRow,
             label: 'Add Another LPG Facility',
-            color: const Color(0xFF0F172A),
+            color: AppColors.primary,
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildHeader({VoidCallback? onAdd, VoidCallback? onRefresh}) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 360;
-        final addButton = onAdd == null
-            ? const SizedBox.shrink()
-            : FilledButton.icon(
-                onPressed: onAdd,
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  backgroundColor: const Color(0xFF0F172A),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: Text(
-                  'Add LPG',
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.outdoor_grill_rounded,
-                    color: Color(0xFF475569),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'LPG Dining & Mess',
-                        style: AppTypography.titleMedium.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Scope 1 · Factor: 2.988 kg/kg',
-                        style: AppTypography.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                if (onRefresh != null)
-                  IconButton(
-                    tooltip: 'Refresh records',
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                    onPressed: onRefresh,
-                  ),
-                if (!isNarrow && onAdd != null) ...[
-                  const SizedBox(width: 4),
-                  addButton,
-                ],
-              ],
-            ),
-            if (isNarrow && onAdd != null) ...[
-              const SizedBox(height: 8),
-              addButton,
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -389,101 +259,112 @@ class _PersistedLpgCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final monthLabel = DateFormat('MMM yyyy').format(item.reportingMonth);
+    final cylFormatted = item.cylinderCount % 1 == 0
+        ? item.cylinderCount.toStringAsFixed(0)
+        : item.cylinderCount.toStringAsFixed(1);
+    final weightFormatted = item.cylinderWeightKg % 1 == 0
+        ? item.cylinderWeightKg.toStringAsFixed(0)
+        : item.cylinderWeightKg.toStringAsFixed(1);
+    final totalKgFormatted = NumberFormat('#,##0.##').format(item.totalLpgKg);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: '#$index · ${item.scope}',
+                tone: AppBadgeTone.warning,
               ),
-              child: Text(
-                'LPG Station #$index · ${item.scope}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
+              AppBadge(
+                label: monthLabel,
+                tone: AppBadgeTone.primary,
               ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                monthLabel,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFB45309),
-                ),
-              ),
-            ),
-            const Spacer(),
-            if (onEdit != null)
-              IconButton(
-                onPressed: onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: Color(0xFF475569),
-                ),
-                tooltip: 'Edit',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-            if (onDelete != null)
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: Color(0xFF94A3B8),
-                ),
-                tooltip: 'Delete',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          item.displayLocation,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.dark,
+            ],
+            onEdit: onEdit,
+            onDelete: onDelete,
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          '${item.cylinderCount.toStringAsFixed(1)} cylinders × ${item.cylinderWeightKg.toStringAsFixed(1)} kg = ${item.totalLpgKg.toStringAsFixed(1)} kg LPG',
-          style: AppTypography.bodySmall,
-        ),
-        if (item.notes.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            item.notes,
-            style: AppTypography.bodySmall.copyWith(
-              fontStyle: FontStyle.italic,
-              color: AppColors.textMuted,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.displayLocation,
+                      style: AppTypography.titleMedium.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$cylFormatted cyl × $weightFormatted kg = $totalKgFormatted kg LPG',
+                      style: AppTypography.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item.monthlyTons.toStringAsFixed(3),
+                    style: AppTypography.displaySmall.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.scope1,
+                    ),
+                  ),
+                  Text(
+                    'tCO₂e/mo',
+                    style: AppTypography.meta.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (item.notes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.notes_rounded,
+                    size: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxs),
+                Expanded(
+                  child: Text(
+                    item.notes,
+                    style: AppTypography.meta.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ],
+          const SizedBox(height: AppSpacing.xs + 2),
+          Text(
+            'Calc: $totalKgFormatted kg × ${item.factor} kg CO₂e/kg',
+            style: AppTypography.meta.copyWith(color: AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula: '${item.totalLpgKg.toStringAsFixed(1)} kg × ${item.factor}',
-          result: '${item.monthlyTons.toStringAsFixed(3)} tCO₂e/mo',
-          color: const Color(0xFFD97706),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -514,12 +395,6 @@ class _LpgActivityFormSheetState extends State<_LpgActivityFormSheet> {
   late DateTime _selectedMonth;
   bool _isSaving = false;
   String? _errorText;
-
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
 
   @override
   void initState() {
@@ -600,13 +475,7 @@ class _LpgActivityFormSheetState extends State<_LpgActivityFormSheet> {
     }
 
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Saved.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackBar.success(context, res.message ?? 'LPG record saved.');
   }
 
   @override
@@ -614,202 +483,129 @@ class _LpgActivityFormSheetState extends State<_LpgActivityFormSheet> {
     final isEdit = widget.existing != null;
     final monthFmt = DateFormat('MMMM yyyy');
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        left: 20,
-        right: 20,
-        top: 14,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
+    return AppBottomSheet(
+      title: isEdit ? 'Edit LPG Record' : 'Add LPG Record',
+      subtitle: 'Log kitchen or canteen cylinder usage for Scope 1 accounting',
+      child: Form(
+        key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
+            if (_errorText != null) ...[
+              LedgerNoticeBanner(message: _errorText!, isError: true),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            AppDropdownField<String>(
+              label: 'Kitchen Location Preset',
+              value: _locationKey,
+              requiredField: true,
+              items: const [
+                DropdownMenuItem(
+                  value: 'boys-hostel-mess',
+                  child: Text('Boys Hostel Mess'),
                 ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isEdit ? 'Edit LPG Record' : 'Add LPG Record',
-                    style: AppTypography.titleMedium,
-                  ),
+                DropdownMenuItem(
+                  value: 'girls-hostel-mess',
+                  child: Text('Girls Hostel Mess'),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
+                DropdownMenuItem(
+                  value: 'canteen',
+                  child: Text('Campus Central Cafeteria'),
+                ),
+                DropdownMenuItem(
+                  value: 'faculty-dining',
+                  child: Text('Faculty Club Dining'),
+                ),
+                DropdownMenuItem(
+                  value: 'other',
+                  child: Text('Custom Mess / Dining Location'),
                 ),
               ],
+              onChanged: (val) {
+                if (val != null) setState(() => _locationKey = val);
+              },
             ),
-            if (_errorText != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Text(
-                  _errorText!,
-                  style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12),
-                ),
+            if (_locationKey == 'other') ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppTextField(
+                controller: _customLocationCtrl,
+                label: 'Custom Dining Facility Name',
+                hintText: 'e.g. Sports Complex Pantry',
+                requiredField: true,
+                textInputAction: TextInputAction.next,
+                validator: (v) {
+                  if (_locationKey == 'other' &&
+                      (v == null || v.trim().isEmpty)) {
+                    return 'Custom dining location name is required';
+                  }
+                  return null;
+                },
               ),
             ],
-            const SizedBox(height: 12),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: _locationKey,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Kitchen Location Preset'),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'boys-hostel-mess',
-                        child: Text('Boys Hostel Mess'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'girls-hostel-mess',
-                        child: Text('Girls Hostel Mess'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'canteen',
-                        child: Text('Campus Central Cafeteria'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'faculty-dining',
-                        child: Text('Faculty Club Dining'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'other',
-                        child: Text('Custom Mess / Dining Location'),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _locationKey = val);
-                    },
-                  ),
-                  if (_locationKey == 'other') ...[
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: _customLocationCtrl,
-                      style: _fieldStyle,
-                      decoration:
-                          buildLedgerInputDeco('Custom Dining Facility Name *'),
-                      validator: (v) {
-                        if (_locationKey == 'other' &&
-                            (v == null || v.trim().isEmpty)) {
-                          return 'Custom dining location name is required';
-                        }
-                        return null;
-                      },
+            const SizedBox(height: AppSpacing.sm),
+            AppDropdownField<DateTime>(
+              label: 'Reporting Month',
+              value: _selectedMonth,
+              requiredField: true,
+              items: _availableMonths
+                  .map(
+                    (m) => DropdownMenuItem<DateTime>(
+                      value: m,
+                      child: Text(monthFmt.format(m)),
                     ),
-                  ],
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<DateTime>(
-                    value: _selectedMonth,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Reporting Month'),
-                    items: _availableMonths
-                        .map(
-                          (m) => DropdownMenuItem<DateTime>(
-                            value: m,
-                            child: Text(monthFmt.format(m)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedMonth = val);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _cylindersCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          style: _fieldStyle,
-                          decoration:
-                              buildLedgerInputDeco('Cylinders / Month *'),
-                          validator: (v) =>
-                              ActivityValidators.validateNonNegativeDouble(
-                            v,
-                            label: 'Cylinder count',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _weightCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          style: _fieldStyle,
-                          decoration:
-                              buildLedgerInputDeco('Weight / Cyl (kg) *'),
-                          validator: (v) =>
-                              ActivityValidators.validateNonNegativeDouble(
-                            v,
-                            min: 0.1,
-                            label: 'Cylinder weight',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _notesCtrl,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Notes (Optional)'),
-                  ),
-                ],
-              ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedMonth = val);
+              },
             ),
-            const SizedBox(height: 18),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+            const SizedBox(height: AppSpacing.sm),
+            _LpgResponsivePair(
+              first: AppTextField(
+                controller: _cylindersCtrl,
+                label: 'Cylinders / Month',
+                hintText: 'e.g. 15',
+                requiredField: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => ActivityValidators.validateNonNegativeDouble(
+                  v,
+                  label: 'Cylinder count',
                 ),
               ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      isEdit ? 'Save Changes' : 'Save LPG Entry',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+              second: AppTextField(
+                controller: _weightCtrl,
+                label: 'Weight / Cyl (kg)',
+                hintText: 'e.g. 19',
+                requiredField: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: (v) => ActivityValidators.validateNonNegativeDouble(
+                  v,
+                  min: 0.1,
+                  label: 'Cylinder weight',
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _notesCtrl,
+              label: 'Notes (Optional)',
+              hintText: 'Vendor bill reference or kitchen note',
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_isSaving) _save();
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.primary(
+              label: isEdit ? 'Save Changes' : 'Save LPG Entry',
+              icon: isEdit ? Icons.check_rounded : Icons.save_outlined,
+              isLoading: _isSaving,
+              onPressed: _save,
             ),
           ],
         ),
@@ -836,149 +632,147 @@ class _LegacyLpgCard extends StatefulWidget {
 }
 
 class _LegacyLpgCardState extends State<_LegacyLpgCard> {
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
+  static const _allowedKeys = [
+    'boys-hostel-mess',
+    'girls-hostel-mess',
+    'canteen',
+    'faculty-dining',
+    'other',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final allowedKeys = const [
-      'boys-hostel-mess',
-      'girls-hostel-mess',
-      'canteen',
-      'faculty-dining',
-      'other',
-    ];
-    final currentKey = allowedKeys.contains(widget.row.locationKey)
+    final currentKey = _allowedKeys.contains(widget.row.locationKey)
         ? widget.row.locationKey
         : 'other';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: 'LPG Station #${widget.index}',
+                tone: AppBadgeTone.warning,
               ),
-              child: Text(
-                'LPG Station #${widget.index}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF475569),
-                ),
+            ],
+            onDelete: widget.onDelete,
+          ),
+          AppDropdownField<String>(
+            label: 'Kitchen Location Preset',
+            value: currentKey,
+            items: const [
+              DropdownMenuItem(
+                value: 'boys-hostel-mess',
+                child: Text('Boys Hostel Mess'),
               ),
-            ),
-            const Spacer(),
-            IconButton(
-              onPressed: widget.onDelete,
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 18,
-                color: Color(0xFF94A3B8),
+              DropdownMenuItem(
+                value: 'girls-hostel-mess',
+                child: Text('Girls Hostel Mess'),
               ),
-              tooltip: 'Remove',
-              constraints: const BoxConstraints(),
-              padding: const EdgeInsets.all(4),
-              hoverColor: const Color(0xFFFEE2E2),
-              highlightColor: const Color(0xFFFEE2E2),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          value: currentKey,
-          style: _fieldStyle,
-          decoration: buildLedgerInputDeco('Kitchen Location Preset'),
-          items: const [
-            DropdownMenuItem(
-              value: 'boys-hostel-mess',
-              child: Text('Boys Hostel Mess', style: _fieldStyle),
-            ),
-            DropdownMenuItem(
-              value: 'girls-hostel-mess',
-              child: Text('Girls Hostel Mess', style: _fieldStyle),
-            ),
-            DropdownMenuItem(
-              value: 'canteen',
-              child: Text('Campus Central Cafeteria', style: _fieldStyle),
-            ),
-            DropdownMenuItem(
-              value: 'faculty-dining',
-              child: Text('Faculty Club Dining', style: _fieldStyle),
-            ),
-            DropdownMenuItem(
-              value: 'other',
-              child: Text('Custom Mess / Dining Location', style: _fieldStyle),
-            ),
-          ],
-          onChanged: (val) {
-            if (val != null) {
-              setState(() {
-                widget.row.locationKey = val;
-              });
-              widget.onChanged();
-            }
-          },
-        ),
-        const SizedBox(height: 10),
-        if (currentKey == 'other') ...[
-          TextFormField(
-            initialValue: widget.row.customLocation,
-            style: _fieldStyle,
-            decoration: buildLedgerInputDeco('Custom Dining Facility Name'),
+              DropdownMenuItem(
+                value: 'canteen',
+                child: Text('Campus Central Cafeteria'),
+              ),
+              DropdownMenuItem(
+                value: 'faculty-dining',
+                child: Text('Faculty Club Dining'),
+              ),
+              DropdownMenuItem(
+                value: 'other',
+                child: Text('Custom Mess / Dining Location'),
+              ),
+            ],
             onChanged: (val) {
-              widget.row.customLocation = val;
-              widget.onChanged();
+              if (val != null) {
+                setState(() => widget.row.locationKey = val);
+                widget.onChanged();
+              }
             },
           ),
-          const SizedBox(height: 10),
-        ],
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                initialValue: widget.row.cylinders.toString(),
-                keyboardType: TextInputType.number,
-                style: _fieldStyle,
-                decoration: buildLedgerInputDeco('Cylinders / Month'),
-                onChanged: (val) {
-                  final parsed = double.tryParse(val) ?? 0;
-                  widget.row.cylinders = parsed < 0 ? 0 : parsed;
-                  widget.onChanged();
-                },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFormField(
-                initialValue: widget.row.weight.toString(),
-                keyboardType: TextInputType.number,
-                style: _fieldStyle,
-                decoration: buildLedgerInputDeco('Weight / Cyl (kg)'),
-                onChanged: (val) {
-                  final parsed = double.tryParse(val) ?? 0;
-                  widget.row.weight = parsed < 0 ? 0 : parsed;
-                  widget.onChanged();
-                },
-              ),
+          if (currentKey == 'other') ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              initialValue: widget.row.customLocation,
+              style: AppTypography.inputField,
+              decoration:
+                  const InputDecoration(labelText: 'Custom Dining Facility Name'),
+              onChanged: (val) {
+                widget.row.customLocation = val;
+                widget.onChanged();
+              },
             ),
           ],
-        ),
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${widget.row.cylinders.toStringAsFixed(0)} cyl × ${widget.row.weight.toStringAsFixed(1)} kg × 2.988',
-          result: '${widget.row.annualTons.toStringAsFixed(3)} tCO₂e/yr',
-          color: const Color(0xFFD97706),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.sm),
+          _LpgResponsivePair(
+            first: TextFormField(
+              initialValue: widget.row.cylinders.toString(),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: AppTypography.inputField,
+              decoration: const InputDecoration(labelText: 'Cylinders / Month'),
+              onChanged: (val) {
+                final parsed = double.tryParse(val) ?? 0;
+                widget.row.cylinders = parsed < 0 ? 0 : parsed;
+                widget.onChanged();
+              },
+            ),
+            second: TextFormField(
+              initialValue: widget.row.weight.toString(),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: AppTypography.inputField,
+              decoration: const InputDecoration(labelText: 'Weight / Cyl (kg)'),
+              onChanged: (val) {
+                final parsed = double.tryParse(val) ?? 0;
+                widget.row.weight = parsed < 0 ? 0 : parsed;
+                widget.onChanged();
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LedgerCalcBadge(
+            formula:
+                '${widget.row.cylinders.toStringAsFixed(0)} cyl × ${widget.row.weight.toStringAsFixed(1)} kg × 2.988',
+            result: '${widget.row.annualTons.toStringAsFixed(3)} tCO₂e/yr',
+            color: AppColors.scope1,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LpgResponsivePair extends StatelessWidget {
+  final Widget first;
+  final Widget second;
+
+  const _LpgResponsivePair({required this.first, required this.second});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 310) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              first,
+              const SizedBox(height: AppSpacing.sm),
+              second,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: second),
+          ],
+        );
+      },
     );
   }
 }
