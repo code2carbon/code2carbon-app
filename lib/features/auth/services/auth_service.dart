@@ -262,6 +262,9 @@ class AuthService {
     if (error is AppException) {
       return error.message;
     }
+    if (error is AuthRetryableFetchException) {
+      return 'Network error. Please check your internet connection.';
+    }
     if (error is AuthException) {
       final msg = error.message.toLowerCase();
       if (msg.contains('invalid login credentials')) {
@@ -285,7 +288,14 @@ class AuthService {
       }
       return error.message;
     }
-    if (error is SocketException || error is TimeoutException) {
+    final raw = error.toString().toLowerCase();
+    if (error is SocketException ||
+        error is TimeoutException ||
+        raw.contains('socketexception') ||
+        raw.contains('clientexception') ||
+        raw.contains('failed host lookup') ||
+        raw.contains('network is unreachable') ||
+        raw.contains('connection refused')) {
       return 'Network error. Please check your internet connection.';
     }
     return 'Authentication failed. Please try again.';

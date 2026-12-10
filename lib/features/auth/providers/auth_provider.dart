@@ -45,16 +45,19 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
 
-    if (!_isInitialized) {
-      _authSub ??= _repository.onAuthStateChange.listen(_handleAuthStateChange);
-      _isInitialized = true;
-    }
-
     try {
+      if (!_isInitialized) {
+        _authSub ??= _repository.onAuthStateChange.listen(
+          _handleAuthStateChange,
+        );
+        _isInitialized = true;
+      }
+
       final restored = await _service.restoreSessionUser();
       _currentUser = restored ?? AuthUser.guest;
       notifyListeners();
     } catch (e) {
+      _isInitialized = true;
       debugPrint('Session restore notice: $e');
     }
   }
