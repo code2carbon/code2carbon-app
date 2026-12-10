@@ -252,7 +252,10 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) return AppColors.primary;
           return AppColors.surfaceSubtle;
         }),
-        trackOutlineColor: WidgetStateProperty.all(AppColors.borderSubtle),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.transparent;
+          return AppColors.borderSubtle;
+        }),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {

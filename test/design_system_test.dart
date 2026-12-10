@@ -6,6 +6,7 @@ import 'package:code2carbon/features/attachments/widgets/record_attachments_shee
 import 'package:code2carbon/features/auth/widgets/auth_modal_sheet.dart';
 import 'package:code2carbon/features/calculator/screens/calculator_screen.dart';
 import 'package:code2carbon/features/calculator/widgets/energy_ledger_widget.dart';
+import 'package:code2carbon/features/calculator/widgets/final_summary_tab.dart';
 import 'package:code2carbon/features/calculator/widgets/generator_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/ledger_shared_widgets.dart';
 import 'package:code2carbon/features/calculator/widgets/lpg_ledger_widget.dart';
@@ -654,6 +655,39 @@ void main() {
 
     expect(find.text('Evidence & Bills'), findsOneWidget);
     expect(find.text('Main Meter (Apr 2026)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 9 - FinalSummaryTab renders cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    bool openedPdf = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: FinalSummaryTab(onOpenPdfReport: () => openedPdf = true),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('NET CARBON FOOTPRINT'), findsOneWidget);
+    expect(find.text('Benchmarking Indicators'), findsOneWidget);
+    expect(find.text('Inventory Scope Breakdown'), findsOneWidget);
+    expect(find.text('Verified Calculation Snapshot'), findsOneWidget);
+
+    final pdfBtn = find.text('Preview & Print Official PDF Report');
+    await tester.ensureVisible(pdfBtn);
+    await tester.tap(pdfBtn);
+    await tester.pump();
+    expect(openedPdf, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

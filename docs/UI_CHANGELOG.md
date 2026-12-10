@@ -228,3 +228,15 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`21.7s`).
 - `flutter test`: **99 / 99 passed** (`All tests passed!`).
 
+---
+
+## [Screen 9] — Final Calculation Summary (2026-12-10)
+
+### Changed
+- `lib/features/calculator/widgets/final_summary_tab.dart`: Kept the `AppColors.heroGreenGradient` Net Carbon Footprint hero card (`FittedBox` net figure + `Expanded`/`Flexible` header & footer stats, `>= 11.5 px` text) and two crisp `AppCard` Benchmarking Indicator tiles (`_IntensityTile`), while removing redundant stacked outer card boxes from Inventory Scope Breakdown, Category Totals, Verified Calculation Snapshot, and Accredited Multi-Page PDF sections onto open `#F7F9F7` sections with hairline `AppColors.borderDivider` dividers; standardized scope colors (`AppColors.scope1`/`scope2`/`scope3`/`offset`), `AppStateView.loading`, semantic snapshot notice `AppCard`, `AppButton.secondary` / `AppButton.primary` / `AppButton.outlined`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 9 - FinalSummaryTab renders cleanly on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`7.2s`).
+- `flutter test`: **100 / 100 passed** (`All tests passed!`).
+

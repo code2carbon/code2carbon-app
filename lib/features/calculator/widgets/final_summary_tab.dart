@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../reports/screens/report_history_screen.dart';
 import '../models/calculation_snapshot_model.dart';
@@ -37,13 +38,11 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
   Future<void> _recomputeAndSaveSnapshot() async {
     final res = await _snapshotProvider.recomputeAndSaveSnapshot(_workspace);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Snapshot updated.'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Snapshot updated.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to update snapshot.');
+    }
   }
 
   @override
@@ -67,11 +66,8 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
         final categoriesReady =
             _snapshotProvider.areCategoriesReady(_workspace);
         if (hasWorkspace && !categoriesReady && !_snapshotProvider.hasLoaded) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
+          return const AppStateView.loading(
+            title: 'Syncing verified carbon totals...',
           );
         }
         final CalculationSnapshot? live = hasWorkspace
@@ -103,64 +99,51 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
           children: [
             // Net Footprint Hero
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF064E3B),
-                    Color(0xFF047857),
-                    Color(0xFF0D9488),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF064E3B).withValues(alpha: 0.15),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                gradient: AppColors.heroGreenGradient,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.eco_rounded, color: Colors.white, size: 18),
-                          const SizedBox(width: 7),
-                          Text(
-                            isCarbonNegative
-                                ? 'NET CARBON SINK (NEGATIVE)'
-                                : 'NET CARBON FOOTPRINT',
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                              color: Colors.white.withValues(alpha: 0.9),
-                            ),
-                          ),
-                        ],
+                      const Icon(
+                        Icons.eco_rounded,
+                        color: Colors.white,
+                        size: 18,
                       ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          isCarbonNegative
+                              ? 'NET CARBON SINK (NEGATIVE)'
+                              : 'NET CARBON FOOTPRINT',
+                          style: AppTypography.meta.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.7,
+                            color: Colors.white.withValues(alpha: 0.92),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
                       Flexible(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3.5,
+                            horizontal: AppSpacing.sm - 2,
+                            vertical: AppSpacing.xxs,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(12),
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             institutionLabel,
-                            style: GoogleFonts.inter(
+                            style: AppTypography.meta.copyWith(
                               color: Colors.white,
-                              fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
@@ -170,484 +153,366 @@ class _FinalSummaryTabState extends State<FinalSummaryTab> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        net.toStringAsFixed(2),
-                        style: GoogleFonts.inter(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1.0,
-                          letterSpacing: -1,
+                  const SizedBox(height: AppSpacing.md),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          net.toStringAsFixed(2),
+                          style: AppTypography.displayLarge.copyWith(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.0,
+                            letterSpacing: -0.8,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        hasWorkspace ? 'tCO₂e' : 'tCO₂e / yr',
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.88),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          hasWorkspace ? 'tCO₂e' : 'tCO₂e / yr',
+                          style: AppTypography.bodyLarge.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.9),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
                     '${(net * 1000.0).toStringAsFixed(0)} kg CO₂e mathematical net balance',
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: Colors.white.withValues(alpha: 0.75),
+                    style: AppTypography.meta.copyWith(
+                      color: Colors.white.withValues(alpha: 0.8),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Divider(color: Colors.white.withValues(alpha: 0.2), height: 1),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
+                  Divider(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    height: 1,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _StatColumn(
-                        label: 'Gross Emissions',
-                        value: '${gross.toStringAsFixed(2)} t',
+                      Expanded(
+                        child: _StatColumn(
+                          label: 'Gross Emissions',
+                          value: '${gross.toStringAsFixed(2)} t',
+                        ),
                       ),
-                      _StatColumn(
-                        label: 'Clean Offsets',
-                        value: '-${offsets.toStringAsFixed(2)} t',
-                        color: const Color(0xFF6EE7B7),
+                      Expanded(
+                        child: _StatColumn(
+                          label: 'Clean Offsets',
+                          value: '-${offsets.toStringAsFixed(2)} t',
+                          color: const Color(0xFFA7F3D0),
+                        ),
                       ),
-                      _StatColumn(
-                        label: 'Per Capita',
-                        value: '${perCapita.toStringAsFixed(2)} t/cap',
+                      Expanded(
+                        child: _StatColumn(
+                          label: 'Per Capita',
+                          value: '${perCapita.toStringAsFixed(2)} t/cap',
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
 
-            // Itemized Scope Breakdown
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Inventory Scope Breakdown',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.dark,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Audited GHG Protocol Scope Separation (v1.0.0)',
-                    style: AppTypography.bodySmall,
-                  ),
-                  const SizedBox(height: 14),
-                  _ScopeBreakdownRow(
-                    title: 'Scope 1: Direct Combustion',
-                    subtitle: 'Diesel Generators, LPG Kitchens, Fleet Fuel, Natural Gas',
-                    tons: s1,
-                    color: const Color(0xFFEA580C),
-                    totalGross: gross,
-                  ),
-                  const Divider(height: 20, color: AppColors.borderDivider),
-                  _ScopeBreakdownRow(
-                    title: 'Scope 2: Purchased Electricity',
-                    subtitle: 'Grid utilities & campus EVs (CEA Factor: 0.792)',
-                    tons: s2,
-                    color: const Color(0xFF2563EB),
-                    totalGross: gross,
-                  ),
-                  const Divider(height: 20, color: AppColors.borderDivider),
-                  _ScopeBreakdownRow(
-                    title: 'Scope 3: Indirect Value Chain',
-                    subtitle: 'Staff/Student Commuter, Department & Baseline Paper',
-                    tons: s3,
-                    color: const Color(0xFF7C3AED),
-                    totalGross: gross,
-                  ),
-                ],
-              ),
+            // Benchmarking Indicators (crisp 2-col KPI tiles)
+            Text(
+              'Benchmarking Indicators',
+              style: AppTypography.displaySmall.copyWith(fontSize: 17),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: _IntensityTile(
+                    icon: Icons.person_outline_rounded,
+                    label: 'Per-Capita Carbon',
+                    value: '${perCapita.toStringAsFixed(2)} t',
+                    unit: 'CO₂e / person',
+                    color: AppColors.scope2,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _IntensityTile(
+                    icon: Icons.square_foot_rounded,
+                    label: 'Spatial Density',
+                    value: '${perSqm.toStringAsFixed(1)} kg',
+                    unit: 'CO₂e / m²',
+                    color: AppColors.offset,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(
+              height: AppSpacing.xl + 4,
+              color: AppColors.borderDivider,
+            ),
+
+            // Inventory Scope Breakdown (open canvas)
+            Text(
+              'Inventory Scope Breakdown',
+              style: AppTypography.displaySmall.copyWith(fontSize: 17),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Audited GHG Protocol Scope Separation (v1.0.0)',
+              style: AppTypography.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _ScopeBreakdownRow(
+              title: 'Scope 1: Direct Combustion',
+              subtitle: 'Diesel Generators, LPG Kitchens, Fleet Fuel, Natural Gas',
+              tons: s1,
+              color: AppColors.scope1,
+              totalGross: gross,
+            ),
+            const Divider(
+              height: AppSpacing.lg,
+              color: AppColors.borderDivider,
+            ),
+            _ScopeBreakdownRow(
+              title: 'Scope 2: Purchased Electricity',
+              subtitle: 'Grid utilities & campus EVs (CEA Factor: 0.792)',
+              tons: s2,
+              color: AppColors.scope2,
+              totalGross: gross,
+            ),
+            const Divider(
+              height: AppSpacing.lg,
+              color: AppColors.borderDivider,
+            ),
+            _ScopeBreakdownRow(
+              title: 'Scope 3: Indirect Value Chain',
+              subtitle: 'Staff/Student Commuter, Department & Baseline Paper',
+              tons: s3,
+              color: AppColors.scope3,
+              totalGross: gross,
+            ),
 
             if (live != null) ...[
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Category Totals (Active Period)',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.dark,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _CategoryLine('Fleet & Vehicles', live.vehicleTons),
-                    _CategoryLine('Electricity & Energy', live.energyTons),
-                    _CategoryLine('Backup Generators', live.generatorTons),
-                    _CategoryLine('LPG Dining & Mess', live.lpgTons),
-                    _CategoryLine(
-                      'Paper (Dept ${live.paperDeptTons.toStringAsFixed(2)}t + Students ${live.paperStudentBaselineTons.toStringAsFixed(2)}t)',
-                      live.paperTons,
-                    ),
-                    const Divider(height: 16, color: AppColors.borderDivider),
-                    _CategoryLine('Solar PV Offsets', -live.solarOffsetTons, isOffset: true),
-                    _CategoryLine('Native Tree Sinks', -live.treeSinkTons, isOffset: true),
-                    _CategoryLine('Waste Recycling', -live.wasteOffsetTons, isOffset: true),
-                  ],
-                ),
+              const Divider(
+                height: AppSpacing.xl + 4,
+                color: AppColors.borderDivider,
               ),
-              const SizedBox(height: 14),
+              Text(
+                'Category Totals (Active Period)',
+                style: AppTypography.displaySmall.copyWith(fontSize: 17),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _CategoryLine('Fleet & Vehicles', live.vehicleTons),
+              _CategoryLine('Electricity & Energy', live.energyTons),
+              _CategoryLine('Backup Generators', live.generatorTons),
+              _CategoryLine('LPG Dining & Mess', live.lpgTons),
+              _CategoryLine(
+                'Paper (Dept ${live.paperDeptTons.toStringAsFixed(2)}t + Students ${live.paperStudentBaselineTons.toStringAsFixed(2)}t)',
+                live.paperTons,
+              ),
+              const Divider(
+                height: AppSpacing.md,
+                color: AppColors.borderDivider,
+              ),
+              _CategoryLine(
+                'Solar PV Offsets',
+                -live.solarOffsetTons,
+                isOffset: true,
+              ),
+              _CategoryLine(
+                'Native Tree Sinks',
+                -live.treeSinkTons,
+                isOffset: true,
+              ),
+              _CategoryLine(
+                'Waste Recycling',
+                -live.wasteOffsetTons,
+                isOffset: true,
+              ),
             ],
 
-            // Benchmarking Indicators
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Benchmarking Indicators',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.dark,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _IntensityBox(
-                          icon: Icons.person_outline_rounded,
-                          label: 'Per-Capita Carbon',
-                          value: '${perCapita.toStringAsFixed(2)} t',
-                          unit: 'CO₂e/person',
-                          color: const Color(0xFF2563EB),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _IntensityBox(
-                          icon: Icons.square_foot_rounded,
-                          label: 'Spatial Density',
-                          value: '${perSqm.toStringAsFixed(1)} kg',
-                          unit: 'CO₂e/m²',
-                          color: const Color(0xFF059669),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            const Divider(
+              height: AppSpacing.xl + 4,
+              color: AppColors.borderDivider,
             ),
-            const SizedBox(height: 14),
 
-            // Verified Calculation Snapshot Sync (replaces simulated AI stub)
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.verified_outlined,
-                          color: Color(0xFF4F46E5),
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Verified Calculation Snapshot',
-                              style: GoogleFonts.inter(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.dark,
-                              ),
-                            ),
-                            Text(
-                              hasWorkspace
-                                  ? 'Server-side PostgreSQL aggregation (calc-v1.0.0)'
-                                  : 'Sign in to an institution to persist snapshots',
-                              style: AppTypography.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+            // Verified Calculation Snapshot Sync (open canvas)
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryLight,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  if (hasWorkspace) ...[
-                    const SizedBox(height: 10),
-                    Material(
-                      color: Colors.transparent,
-                      child: SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(
-                          'Include Student Paper Baseline (0.75 kg/student/yr)',
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.dark,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Disable if student exam/courseware reams are already entered in Paper logs.',
-                          style: AppTypography.bodySmall.copyWith(fontSize: 11),
-                        ),
-                        value: _snapshotProvider.includeStudentPaperBaseline,
-                        onChanged: _workspace.activeRole == 'viewer'
-                            ? null
-                            : (val) => _snapshotProvider
-                                .setIncludeStudentPaperBaseline(
-                                  val,
-                                  workspace: _workspace,
-                                ),
-                      ),
-                    ),
-                    if (saved != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: hasUnsavedDelta
-                              ? const Color(0xFFFFFBEB)
-                              : const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: hasUnsavedDelta
-                                ? const Color(0xFFFDE68A)
-                                : const Color(0xFFBBF7D0),
-                          ),
-                        ),
-                        child: Text(
-                          hasUnsavedDelta
-                              ? 'Inventory changed since last snapshot (${saved.netTons.toStringAsFixed(3)} t saved vs ${net.toStringAsFixed(3)} t live). Tap Recompute & Save to update.'
-                              : 'Last persisted snapshot: ${saved.calculatedAt != null ? DateFormat('MMM d, yyyy · HH:mm').format(saved.calculatedAt!.toLocal()) : 'Saved'} · Net ${saved.netTons.toStringAsFixed(3)} tCO₂e (${saved.factorVersion})',
-                          style: GoogleFonts.inter(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: hasUnsavedDelta
-                                ? const Color(0xFF92400E)
-                                : const Color(0xFF166534),
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (_snapshotProvider.errorMessage != null) ...[
-                      const SizedBox(height: 8),
+                  child: const Icon(
+                    Icons.verified_outlined,
+                    color: AppColors.secondary,
+                    size: 19,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        _snapshotProvider.errorMessage!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.error,
-                          fontWeight: FontWeight.w500,
+                        'Verified Calculation Snapshot',
+                        style: AppTypography.titleMedium.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
+                      Text(
+                        hasWorkspace
+                            ? 'Server-side PostgreSQL aggregation (calc-v1.0.0)'
+                            : 'Sign in to an institution to persist snapshots',
+                        style: AppTypography.bodySmall,
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: (_snapshotProvider.isRecomputing ||
-                                _workspace.activePeriod == null ||
-                                _workspace.activeRole == 'viewer')
-                            ? null
-                            : _recomputeAndSaveSnapshot,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 13,
-                          ),
-                          backgroundColor: const Color(0xFF2563EB),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: _snapshotProvider.isRecomputing
-                            ? const SizedBox(
-                                width: 15,
-                                height: 15,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Icon(Icons.cloud_done_outlined, size: 18),
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _snapshotProvider.isRecomputing
-                                ? 'Computing Snapshot...'
-                                : 'Recompute & Save Verified Snapshot',
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
+            if (hasWorkspace) ...[
+              const SizedBox(height: AppSpacing.xs),
+              AppSwitchTile(
+                title: 'Include Student Paper Baseline (0.75 kg/student/yr)',
+                subtitle:
+                    'Disable if student exam/courseware reams are already entered in Paper logs.',
+                value: _snapshotProvider.includeStudentPaperBaseline,
+                onChanged: _workspace.activeRole == 'viewer'
+                    ? null
+                    : (val) =>
+                        _snapshotProvider.setIncludeStudentPaperBaseline(
+                          val,
+                          workspace: _workspace,
+                        ),
+              ),
+              if (saved != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                AppCard(
+                  backgroundColor: hasUnsavedDelta
+                      ? const Color(0xFFFEF7EC)
+                      : AppColors.primaryLight,
+                  borderColor: hasUnsavedDelta
+                      ? const Color(0xFFF9E1B4)
+                      : AppColors.primary.withValues(alpha: 0.3),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Text(
+                    hasUnsavedDelta
+                        ? 'Inventory changed since last snapshot (${saved.netTons.toStringAsFixed(3)} t saved vs ${net.toStringAsFixed(3)} t live). Tap Recompute & Save to update.'
+                        : 'Last persisted snapshot: ${saved.calculatedAt != null ? DateFormat('MMM d, yyyy · HH:mm').format(saved.calculatedAt!.toLocal()) : 'Saved'} · Net ${saved.netTons.toStringAsFixed(3)} tCO₂e (${saved.factorVersion})',
+                    style: AppTypography.meta.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: hasUnsavedDelta
+                          ? const Color(0xFF9C6818)
+                          : AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+              ],
+              if (_snapshotProvider.errorMessage != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _snapshotProvider.errorMessage!,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.error,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              AppButton.secondary(
+                label: _snapshotProvider.isRecomputing
+                    ? 'Computing Snapshot...'
+                    : 'Recompute & Save Verified Snapshot',
+                icon: Icons.cloud_done_outlined,
+                isLoading: _snapshotProvider.isRecomputing,
+                expand: true,
+                onPressed: (_snapshotProvider.isRecomputing ||
+                        _workspace.activePeriod == null ||
+                        _workspace.activeRole == 'viewer')
+                    ? null
+                    : _recomputeAndSaveSnapshot,
+              ),
+            ],
 
-            // Accredited PDF Report Card
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+            const Divider(
+              height: AppSpacing.xl + 4,
+              color: AppColors.borderDivider,
+            ),
+
+            // Accredited PDF Report Section (open canvas)
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: const Icon(
+                    Icons.picture_as_pdf_rounded,
+                    color: AppColors.primary,
+                    size: 19,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.picture_as_pdf_rounded,
-                          color: Color(0xFF059669),
-                          size: 18,
+                      Text(
+                        'Accredited Multi-Page PDF',
+                        style: AppTypography.titleMedium.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Accredited Multi-Page PDF',
-                              style: GoogleFonts.inter(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.dark,
-                              ),
-                            ),
-                            Text(
-                              'Audit-ready ISO 14064 report',
-                              style: AppTypography.bodySmall,
-                            ),
-                          ],
-                        ),
+                      Text(
+                        'Audit-ready ISO 14064 report',
+                        style: AppTypography.bodySmall,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Export an audit-ready multi-page report with verified certificates, vector charts, hotspot bars, and IPCC methodology disclosures.',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: const Color(0xFF64748B),
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: widget.onOpenPdfReport,
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 13,
-                        ),
-                        backgroundColor: const Color(0xFF0F172A),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.download_rounded, size: 18),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'Preview & Print Official PDF Report',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (hasWorkspace) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ReportHistoryScreen(),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.history_rounded, size: 18),
-                        label: const Text('View Archived Report History'),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Export an audit-ready multi-page report with verified certificates, vector charts, hotspot bars, and IPCC methodology disclosures.',
+              style: AppTypography.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton.primary(
+              label: 'Preview & Print Official PDF Report',
+              icon: Icons.download_rounded,
+              onPressed: widget.onOpenPdfReport,
+            ),
+            if (hasWorkspace) ...[
+              const SizedBox(height: AppSpacing.xs),
+              AppButton.outlined(
+                label: 'View Archived Report History',
+                icon: Icons.history_rounded,
+                expand: true,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ReportHistoryScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
           ],
         );
       },
@@ -665,24 +530,26 @@ class _CategoryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 12.5,
-              color: const Color(0xFF334155),
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              label,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
+          const SizedBox(width: AppSpacing.sm),
           Text(
             '${tons.toStringAsFixed(3)} t',
-            style: GoogleFonts.inter(
-              fontSize: 12.5,
+            style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w700,
-              color: isOffset ? const Color(0xFF059669) : AppColors.dark,
+              color: isOffset ? AppColors.offset : AppColors.textPrimary,
             ),
           ),
         ],
@@ -709,20 +576,21 @@ class _StatColumn extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.inter(
-            fontSize: 10.5,
-            color: Colors.white.withValues(alpha: 0.75),
-            fontWeight: FontWeight.w500,
+          style: AppTypography.meta.copyWith(
+            color: Colors.white.withValues(alpha: 0.78),
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: GoogleFonts.inter(
-            fontSize: 12.5,
+          style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w700,
             color: color,
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
@@ -752,46 +620,56 @@ class _ScopeBreakdownRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dark,
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: AppSpacing.sm),
             Text(
               '${tons.toStringAsFixed(2)} t (${pct.toStringAsFixed(0)}%)',
-              style: GoogleFonts.inter(
+              style: AppTypography.bodySmall.copyWith(
                 fontWeight: FontWeight.w700,
-                fontSize: 12,
                 color: color,
               ),
             ),
           ],
         ),
         const SizedBox(height: 3),
-        Text(subtitle, style: AppTypography.bodySmall.copyWith(fontSize: 11)),
-        const SizedBox(height: 7),
+        Text(
+          subtitle,
+          style: AppTypography.meta.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: AppSpacing.xs),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
             value: (pct / 100.0).clamp(0.0, 1.0),
-            backgroundColor: const Color(0xFFF1F5F9),
+            backgroundColor: AppColors.surfaceSubtle,
             valueColor: AlwaysStoppedAnimation<Color>(color),
-            minHeight: 5,
+            minHeight: 6,
           ),
         ),
       ],
@@ -799,14 +677,14 @@ class _ScopeBreakdownRow extends StatelessWidget {
   }
 }
 
-class _IntensityBox extends StatelessWidget {
+class _IntensityTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final String unit;
   final Color color;
 
-  const _IntensityBox({
+  const _IntensityTile({
     required this.icon,
     required this.label,
     required this.value,
@@ -816,27 +694,23 @@ class _IntensityBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
+    return AppCard(
+      backgroundColor: AppColors.cardBg,
+      borderColor: AppColors.borderSubtle,
+      padding: const EdgeInsets.all(AppSpacing.md - 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(icon, size: 15, color: color),
-              const SizedBox(width: 5),
+              const SizedBox(width: AppSpacing.xxs + 2),
               Flexible(
                 child: Text(
                   label,
-                  style: GoogleFonts.inter(
-                    fontSize: 11.5,
+                  style: AppTypography.meta.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF475569),
+                    color: AppColors.textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -844,22 +718,21 @@ class _IntensityBox extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             value,
-            style: GoogleFonts.inter(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.dark,
-              letterSpacing: -0.5,
+            style: AppTypography.displaySmall.copyWith(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+          const SizedBox(height: 2),
           Text(
             unit,
-            style: GoogleFonts.inter(
-              fontSize: 10,
-              color: const Color(0xFF94A3B8),
-            ),
+            style: AppTypography.meta,
           ),
         ],
       ),
