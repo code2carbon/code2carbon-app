@@ -191,3 +191,15 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`40.2s`).
 - `flutter test`: **96 / 96 passed** (`All tests passed!`).
 
+---
+
+## [Screen 8f] — Solar PV Clean Offsets Ledger (2026-12-10)
+
+### Changed
+- `lib/features/calculator/widgets/solar_offset_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.offset`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; wrapped all persisted and guest-preview solar arrays in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `-tCO₂e/mo` offset figures and single-line `Calc:` captions; migrated `_SolarActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppTextField`, `AppDropdownField`, responsive 2-column numeric pairs, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8f - SolarOffsetWidget separates arrays inside LedgerRecordCard on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`35.7s`).
+- `flutter test`: **97 / 97 passed** (`All tests passed!`).
+
