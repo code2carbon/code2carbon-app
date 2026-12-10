@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../calculator/models/calculation_snapshot_model.dart';
 import '../../calculator/providers/calculation_snapshot_provider.dart';
 import '../../calculator/providers/energy_provider.dart';
@@ -75,7 +77,7 @@ class _NetZeroPlannerScreenState extends State<NetZeroPlannerScreen> {
       final periodName = _workspace.activePeriod?.name ?? '';
       return (
         baselineTons: effective.netTons,
-        contextLabel: periodName.isNotEmpty ? '$instName • $periodName' : instName,
+        contextLabel: periodName.isNotEmpty ? '$instName · $periodName' : instName,
         isGuest: false,
         snapshot: effective,
       );
@@ -151,115 +153,113 @@ class _NetZeroPlannerScreenState extends State<NetZeroPlannerScreen> {
         return Scaffold(
           backgroundColor: AppColors.lightBg,
           body: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Column(
-                    children: [
-                      Text(
-                        'DECARBONIZATION PATHWAY',
-                        style: AppTypography.sectionBadge,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Net-Zero Transition Hub',
-                        style: AppTypography.displayMedium.copyWith(fontSize: 22),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: resolved.isGuest
-                              ? const Color(0xFFFFFBEB)
-                              : const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: resolved.isGuest
-                                ? const Color(0xFFFDE68A)
-                                : const Color(0xFFA7F3D0),
-                          ),
-                        ),
-                        child: Text(
-                          '${resolved.contextLabel}  •  Net Baseline: ${baseline.toStringAsFixed(2)} tCO₂e',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: resolved.isGuest
-                                ? const Color(0xFF92400E)
-                                : const Color(0xFF065F46),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        resolved.snapshot != null
-                            ? 'What-if scenario planner: CO₂e reductions below are calculated directly from your current Scope 1, 2 & 3 category totals. CapEx budgets are reference estimates (local toggles only).'
-                            : 'Toggle campus mitigation initiatives to model investment estimates and your 10-year emissions trajectory.',
-                        style: AppTypography.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                ForecastKpiRow(
-                  reductionTons: totalSavings,
-                  reductionPct: reductionPct.clamp(0.0, 100.0),
-                  totalCapEx: totalCapEx,
-                  avgPayback: avgPayback,
-                ),
-                const SizedBox(height: 20),
-
-                TrajectoryChartWidget(
-                  baselineTons: baseline,
-                  totalSavingsTons: totalSavings,
-                ),
-                const SizedBox(height: 24),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: AppSpacing.screenPadding,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Select Mitigation Initiatives',
-                      style: AppTypography.titleMedium.copyWith(fontSize: 16),
+                    Center(
+                      child: Column(
+                        children: [
+                          Text(
+                            'DECARBONIZATION PATHWAY',
+                            style: AppTypography.sectionBadge,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs + 2),
+                          Text(
+                            'Net-Zero Transition Hub',
+                            style: AppTypography.displayMedium,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          AppBadge(
+                            label:
+                                '${resolved.contextLabel} · Net Baseline: ${baseline.toStringAsFixed(2)} tCO₂e',
+                            tone: resolved.isGuest
+                                ? AppBadgeTone.warning
+                                : AppBadgeTone.primary,
+                            icon: resolved.isGuest
+                                ? Icons.visibility_outlined
+                                : Icons.verified_outlined,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            resolved.snapshot != null
+                                ? 'What-if scenario planner: CO₂e reductions below are calculated directly from your current Scope 1, 2 & 3 category totals. CapEx budgets are reference estimates (local toggles only).'
+                                : 'Toggle campus mitigation initiatives to model investment estimates and your 10-year emissions trajectory.',
+                            style: AppTypography.bodyMedium,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    ForecastKpiRow(
+                      reductionTons: totalSavings,
+                      reductionPct: reductionPct.clamp(0.0, 100.0),
+                      totalCapEx: totalCapEx,
+                      avgPayback: avgPayback,
+                    ),
+                    const Divider(
+                      height: AppSpacing.xl + 4,
+                      color: AppColors.borderDivider,
+                    ),
+
+                    TrajectoryChartWidget(
+                      baselineTons: baseline,
+                      totalSavingsTons: totalSavings,
+                    ),
+                    const Divider(
+                      height: AppSpacing.xl + 4,
+                      color: AppColors.borderDivider,
+                    ),
+
                     Row(
                       children: [
-                        TextButton(
-                          onPressed: () => _selectAll(initiatives, true),
-                          child: const Text('All'),
+                        Expanded(
+                          child: Text(
+                            'Select Mitigation Initiatives',
+                            style: AppTypography.displaySmall.copyWith(
+                              fontSize: 17,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        TextButton(
+                        const SizedBox(width: AppSpacing.xs),
+                        AppButton.text(
+                          label: 'All',
+                          onPressed: () => _selectAll(initiatives, true),
+                        ),
+                        AppButton.text(
+                          label: 'Clear',
                           onPressed: () => _selectAll(initiatives, false),
-                          child: const Text('Clear'),
                         ),
                       ],
                     ),
+                    const SizedBox(height: AppSpacing.xs),
+
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: initiatives.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.sm),
+                      itemBuilder: (context, index) {
+                        final item = initiatives[index];
+                        return InitiativeCard(
+                          initiative: item,
+                          onToggle: (val) => _toggleInitiative(item.id, val),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
                   ],
                 ),
-                const SizedBox(height: 8),
-
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: initiatives.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final item = initiatives[index];
-                    return InitiativeCard(
-                      initiative: item,
-                      onToggle: (val) => _toggleInitiative(item.id, val),
-                    );
-                  },
-                ),
-                const SizedBox(height: 40),
-              ],
+              ),
             ),
           ),
         );

@@ -20,6 +20,8 @@ import 'package:code2carbon/features/home/screens/home_screen.dart';
 import 'package:code2carbon/features/institutions/screens/institution_onboarding_screen.dart';
 import 'package:code2carbon/features/institutions/widgets/workspace_switcher_sheet.dart';
 import 'package:code2carbon/features/members/models/member_models.dart';
+import 'package:code2carbon/features/planner/screens/net_zero_planner_screen.dart';
+import 'package:code2carbon/features/planner/widgets/initiative_card.dart';
 import 'package:code2carbon/features/splash/screens/splash_screen.dart';
 import 'package:code2carbon/shared/widgets/custom_app_bar.dart';
 import 'package:code2carbon/shared/widgets/design_system.dart';
@@ -688,6 +690,38 @@ void main() {
     await tester.tap(pdfBtn);
     await tester.pump();
     expect(openedPdf, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 10 - NetZeroPlannerScreen, TrajectoryChart & InitiativeCard render cleanly on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const NetZeroPlannerScreen(currentBaselineTons: 120.0),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Net-Zero Transition Hub'), findsOneWidget);
+    expect(find.text('Planned Reduction'), findsOneWidget);
+    expect(find.text('10-Year Decarbonization Trajectory'), findsOneWidget);
+    expect(find.text('Select Mitigation Initiatives'), findsOneWidget);
+    expect(find.byType(InitiativeCard), findsWidgets);
+
+    final clearBtn = find.text('Clear');
+    await tester.ensureVisible(clearBtn);
+    await tester.tap(clearBtn);
+    await tester.pump();
+
+    final allBtn = find.text('All');
+    await tester.ensureVisible(allBtn);
+    await tester.tap(allBtn);
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }

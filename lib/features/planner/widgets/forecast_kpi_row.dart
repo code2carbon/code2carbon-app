@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_typography.dart';
 import 'package:intl/intl.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 
 class ForecastKpiRow extends StatelessWidget {
   final double reductionTons;
@@ -23,11 +25,11 @@ class ForecastKpiRow extends StatelessWidget {
 
     return GridView.count(
       crossAxisCount: 2,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
+      crossAxisSpacing: AppSpacing.sm,
+      mainAxisSpacing: AppSpacing.sm,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.36,
+      childAspectRatio: 1.42,
       children: [
         _KpiCard(
           label: 'Planned Reduction',
@@ -39,13 +41,13 @@ class ForecastKpiRow extends StatelessWidget {
           label: 'Reduction Share',
           value: reductionPct.toStringAsFixed(0),
           unit: '%',
-          color: AppColors.primary,
+          color: AppColors.offset,
         ),
         _KpiCard(
           label: 'Cumulative CapEx',
           value: currency.format(totalCapEx),
           unit: 'USD',
-          color: AppColors.dark,
+          color: AppColors.textPrimary,
         ),
         _KpiCard(
           label: 'Est. Payback Period',
@@ -73,12 +75,12 @@ class _KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderSubtle),
+    return AppCard(
+      backgroundColor: AppColors.cardBg,
+      borderColor: AppColors.borderSubtle,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + 2,
+        vertical: AppSpacing.sm,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,14 +88,14 @@ class _KpiCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 11,
+            style: AppTypography.meta.copyWith(
+              color: AppColors.textSecondary,
               fontWeight: FontWeight.w500,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xxs),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -105,15 +107,14 @@ class _KpiCard extends StatelessWidget {
                   value,
                   style: AppTypography.displaySmall.copyWith(
                     color: color,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 19,
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.xxs),
                 Text(
                   unit,
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 11,
+                  style: AppTypography.meta.copyWith(
                     fontWeight: FontWeight.w600,
                     color: AppColors.textMuted,
                   ),
@@ -126,4 +127,3 @@ class _KpiCard extends StatelessWidget {
     );
   }
 }
-

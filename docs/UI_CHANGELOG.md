@@ -233,10 +233,26 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 ## [Screen 9] — Final Calculation Summary (2026-12-10)
 
 ### Changed
-- `lib/features/calculator/widgets/final_summary_tab.dart`: Kept the `AppColors.heroGreenGradient` Net Carbon Footprint hero card (`FittedBox` net figure + `Expanded`/`Flexible` header & footer stats, `>= 11.5 px` text) and two crisp `AppCard` Benchmarking Indicator tiles (`_IntensityTile`), while removing redundant stacked outer card boxes from Inventory Scope Breakdown, Category Totals, Verified Calculation Snapshot, and Accredited Multi-Page PDF sections onto open `#F7F9F7` sections with hairline `AppColors.borderDivider` dividers; standardized scope colors (`AppColors.scope1`/`scope2`/`scope3`/`offset`), `AppStateView.loading`, semantic snapshot notice `AppCard`, `AppButton.secondary` / `AppButton.primary` / `AppButton.outlined`, and `AppSnackBar`.
+- `lib/features/calculator/widgets/final_summary_tab.dart`: Kept the `AppColors.heroGreenGradient` Net Carbon Footprint hero card (`FittedBox` net figure + `Expanded`/`Flexible` header & footer stats, `>= 11.5 px` text) and two crisp `AppCard` Benchmarking Indicator tiles (`_IntensityTile`), while removing redundant stacked outer card boxes from Inventory Scope Breakdown, Category Totals, Verified Calculation Snapshot, and Accredited Multi-Page PDF sections onto open `#F7F9F7` sections with hairline `AppColors.borderDivider` dividers; standardized scope colors (`AppColors.scope1`/`scope2`/`scope3`/`offset`), `AppStateView.loading`, semantic snapshot notice `AppCard`, `AppSwitchTile` (fixing the green-on-green `activeThumbColor` override so the white thumb contrasts cleanly against the green track), `AppButton.secondary` / `AppButton.primary` / `AppButton.outlined`, and `AppSnackBar`.
+- `lib/app/theme/app_theme.dart`: Resolved `switchTheme.trackOutlineColor` to `Colors.transparent` when selected (`AppColors.borderSubtle` only when OFF).
 - `test/design_system_test.dart`: Added `Screen 9 - FinalSummaryTab renders cleanly on compact viewports` (`360×640`).
 
 ### Testing
-- `flutter analyze`: **No issues found** (`7.2s`).
+- `flutter analyze`: **No issues found** (`6.0s`).
 - `flutter test`: **100 / 100 passed** (`All tests passed!`).
+
+---
+
+## [Screen 10] — Net-Zero Planner (2026-12-10)
+
+### Changed
+- `lib/features/planner/screens/net_zero_planner_screen.dart`: Standardized spacing with `AppSpacing.screenPadding`, constrained wide layouts to `720 px`, replaced inline baseline container with semantic `AppBadge`, added hairline section dividers, and guarded `Select Mitigation Initiatives` + `AppButton.text` (`All` / `Clear`) row against narrow viewport overflow.
+- `lib/features/planner/widgets/forecast_kpi_row.dart`: Migrated `_KpiCard` onto `AppCard` with `>= 11.5 px` `AppTypography.meta` labels/units and `AppColors` emphasis (`childAspectRatio: 1.42`).
+- `lib/features/planner/widgets/trajectory_chart_widget.dart`: Removed the redundant `24 px`-radius outer white box so the 10-year trajectory sits cleanly on `#F7F9F7`, standardized empty/net-negative placeholder onto `AppCard`, increased axis/tooltip/legend text to `>= 11.5 px` (`AppTypography.meta`), and fixed dashed vs. solid `_LegendItem` indicators matching the plotted BAU & decarbonization lines.
+- `lib/features/planner/widgets/initiative_card.dart`: Standardized selectable card corners to `AppRadius.lg` (`16 px`), removed drop shadow in favor of crisp selected border + subtle primary tint, honored `MediaQuery.disableAnimationsOf(context)` (`AppDurations.feedback`), upgraded scope badge & `_MetaItem` metrics to `>= 11.5 px`, and wrapped bottom metrics in `Expanded`.
+- `test/design_system_test.dart`: Added `Screen 10 - NetZeroPlannerScreen, TrajectoryChart & InitiativeCard render cleanly on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`5.3s`).
+- `flutter test`: **101 / 101 passed** (`All tests passed!`).
 

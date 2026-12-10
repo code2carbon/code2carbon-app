@@ -1,7 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/design_system.dart';
 
 class TrajectoryChartWidget extends StatelessWidget {
   final double baselineTons;
@@ -30,7 +32,8 @@ class TrajectoryChartWidget extends StatelessWidget {
       bauSpots.add(FlSpot(t.toDouble(), currentBau));
 
       final phaseFactor = (t * 0.2).clamp(0.0, 1.0);
-      final currentDec = (currentBau - (totalSavingsTons * phaseFactor)).clamp(0.0, double.infinity);
+      final currentDec =
+          (currentBau - (totalSavingsTons * phaseFactor)).clamp(0.0, double.infinity);
       decarbSpots.add(FlSpot(t.toDouble(), currentDec));
 
       if (currentBau > maxY) maxY = currentBau;
@@ -38,77 +41,85 @@ class TrajectoryChartWidget extends StatelessWidget {
 
     final chartMaxY = (maxY * 1.15).ceilToDouble();
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.show_chart_rounded,
-                    color: AppColors.primary, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('10-Year Decarbonization Trajectory',
-                        style: AppTypography.titleMedium.copyWith(fontSize: 15)),
-                    Text('Projected pathway vs. Business-As-Usual (BAU) (+1.5%/yr)',
-                        style: AppTypography.bodySmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-
-          if (baselineTons <= 0)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
             Container(
-              height: 180,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.all(16),
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: AppColors.lightBg,
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
+              child: const Icon(
+                Icons.show_chart_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
+                  Text(
+                    '10-Year Decarbonization Trajectory',
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Projected pathway vs. Business-As-Usual (BAU) (+1.5%/yr)',
+                    style: AppTypography.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
+        if (baselineTons <= 0)
+          AppCard(
+            backgroundColor: AppColors.cardBg,
+            borderColor: AppColors.borderSubtle,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xl,
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(
                     baselineTons < 0
                         ? Icons.eco_rounded
                         : Icons.insights_outlined,
                     color: AppColors.primary,
-                    size: 32,
+                    size: 24,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    baselineTons < 0
-                        ? 'Your campus is already Net Carbon Negative (${baselineTons.toStringAsFixed(2)} tCO₂e).'
-                        : 'Log emission activities in the Calculator to model your real 10-year BAU vs. Net-Zero trajectory.',
-                    style: AppTypography.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            )
-          else
-          // Chart Display
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  baselineTons < 0
+                      ? 'Your campus is already Net Carbon Negative (${baselineTons.toStringAsFixed(2)} tCO₂e).'
+                      : 'Log emission activities in the Calculator to model your real 10-year BAU vs. Net-Zero trajectory.',
+                  style: AppTypography.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          )
+        else
           SizedBox(
-            height: 200,
+            height: 204,
             child: LineChart(
               LineChartData(
                 minX: 0,
@@ -119,23 +130,29 @@ class TrajectoryChartWidget extends StatelessWidget {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: chartMaxY / 4 > 0 ? chartMaxY / 4 : 25,
-                  getDrawingHorizontalLine: (value) => FlLine(
+                  getDrawingHorizontalLine: (value) => const FlLine(
                     color: AppColors.borderDivider,
                     strokeWidth: 1,
                   ),
                 ),
                 titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 34,
+                      reservedSize: 42,
                       interval: chartMaxY / 4 > 0 ? chartMaxY / 4 : 25,
                       getTitlesWidget: (value, meta) {
                         return Text(
                           '${value.toInt()}t',
-                          style: AppTypography.bodySmall.copyWith(fontSize: 10),
+                          style: AppTypography.meta.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
                         );
                       },
                     ),
@@ -143,13 +160,18 @@ class TrajectoryChartWidget extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 22,
+                      reservedSize: 26,
                       interval: 2,
                       getTitlesWidget: (value, meta) {
                         final year = 2026 + value.toInt();
-                        return Text(
-                          '$year',
-                          style: AppTypography.bodySmall.copyWith(fontSize: 10),
+                        return Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                          child: Text(
+                            '$year',
+                            style: AppTypography.meta.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -167,10 +189,9 @@ class TrajectoryChartWidget extends StatelessWidget {
                           isBau
                               ? 'BAU ($year): ${spot.y.toStringAsFixed(1)}t'
                               : 'Decarb ($year): ${spot.y.toStringAsFixed(1)}t',
-                          TextStyle(
-                            color: isBau ? Colors.redAccent : AppColors.primary,
+                          AppTypography.meta.copyWith(
+                            color: isBau ? AppColors.error : AppColors.primary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11,
                           ),
                         );
                       }).toList();
@@ -178,16 +199,14 @@ class TrajectoryChartWidget extends StatelessWidget {
                   ),
                 ),
                 lineBarsData: [
-                  // BAU Curve (Dashed Red)
                   LineChartBarData(
                     spots: bauSpots,
                     isCurved: true,
                     dashArray: [6, 4],
-                    color: const Color(0xFFEF4444),
+                    color: AppColors.error,
                     barWidth: 2.5,
                     dotData: const FlDotData(show: false),
                   ),
-                  // Decarbonization Curve (Solid Emerald Green with Gradient Area)
                   LineChartBarData(
                     spots: decarbSpots,
                     isCurved: true,
@@ -198,7 +217,7 @@ class TrajectoryChartWidget extends StatelessWidget {
                       show: true,
                       gradient: LinearGradient(
                         colors: [
-                          AppColors.primary.withValues(alpha: 0.3),
+                          AppColors.primary.withValues(alpha: 0.25),
                           AppColors.primary.withValues(alpha: 0.0),
                         ],
                         begin: Alignment.topCenter,
@@ -211,31 +230,24 @@ class TrajectoryChartWidget extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 16),
-          // Chart Legend
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              _LegendItem(
-                label: 'BAU baseline (+1.5%/yr)',
-                color: const Color(0xFFEF4444),
-                isDashed: true,
-              ),
-              _LegendItem(
-                label: 'Projected Decarbonization',
-                color: AppColors.primary,
-                isDashed: false,
-              ),
-              _LegendItem(
-                label: 'Net-Zero Benchmark',
-                color: AppColors.textMuted,
-                isDashed: true,
-              ),
-            ],
-          ),
-        ],
-      ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          children: const [
+            _LegendItem(
+              label: 'BAU baseline (+1.5%/yr)',
+              color: AppColors.error,
+              isDashed: true,
+            ),
+            _LegendItem(
+              label: 'Projected Decarbonization',
+              color: AppColors.primary,
+              isDashed: false,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -256,18 +268,28 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 14,
-          height: 3,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
+        if (isDashed)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 6, height: 3, color: color),
+              const SizedBox(width: 2),
+              Container(width: 6, height: 3, color: color),
+            ],
+          )
+        else
+          Container(
+            width: 14,
+            height: 3,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
-        ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.xxs + 2),
         Text(
           label,
-          style: AppTypography.bodySmall.copyWith(fontSize: 11),
+          style: AppTypography.meta.copyWith(color: AppColors.textSecondary),
         ),
       ],
     );
