@@ -7,6 +7,7 @@ import 'package:code2carbon/features/calculator/widgets/energy_ledger_widget.dar
 import 'package:code2carbon/features/calculator/widgets/generator_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/ledger_shared_widgets.dart';
 import 'package:code2carbon/features/calculator/widgets/lpg_ledger_widget.dart';
+import 'package:code2carbon/features/calculator/widgets/paper_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/vehicle_ledger_widget.dart';
 import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
@@ -482,6 +483,41 @@ void main() {
 
     final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
     await tester.tap(find.text('Add LPG'));
+    await tester.pump();
+
+    expect(
+      tester.widgetList(find.byType(LedgerRecordCard)).length,
+      greaterThan(initialCards),
+    );
+    expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 8e - PaperLedgerWidget separates departments inside LedgerRecordCard on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: PaperLedgerWidget(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Paper & Headcount Ledger'), findsOneWidget);
+    expect(find.text('Add Dept'), findsOneWidget);
+    expect(find.text('Student Headcount Sync'), findsOneWidget);
+
+    final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
+    await tester.tap(find.text('Add Dept'));
     await tester.pump();
 
     expect(

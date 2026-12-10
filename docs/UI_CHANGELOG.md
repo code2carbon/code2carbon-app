@@ -179,3 +179,15 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`29.7s`).
 - `flutter test`: **95 / 95 passed** (`All tests passed!`).
 
+---
+
+## [Screen 8e] — Paper & Headcount Emissions Ledger (2026-12-10)
+
+### Changed
+- `lib/features/calculator/widgets/paper_ledger_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.scope3`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; standardized Student Headcount Sync onto `AppCard` + `AppBadge` (`_BaselineMetricRow` with `Expanded` labels to prevent `360 px` compact viewport overflow); wrapped all persisted and guest-preview department paper entries in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `tCO₂e/mo` Scope 3 emission figures and single-line `Calc:` captions; migrated `_PaperActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppTextField`, `AppDropdownField`, responsive 2-column ream inputs, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8e - PaperLedgerWidget separates departments inside LedgerRecordCard on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`40.2s`).
+- `flutter test`: **96 / 96 passed** (`All tests passed!`).
+
