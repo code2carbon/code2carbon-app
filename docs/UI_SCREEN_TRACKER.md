@@ -18,7 +18,8 @@
 | 8d | **LPG & Canteen Emissions Ledger** | `lpg_ledger_widget.dart` | `VERIFIED` | Dining `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, Scope 1 emission spotlight, `AppBottomSheet` form & `360×640` test (`95/95` tests) |
 | 8e | **Paper & Headcount Emissions Ledger** | `paper_ledger_widget.dart` | `VERIFIED` | `AppCard` Student Headcount Sync baseline (overflow-guarded), department `LedgerRecordCard` + `LedgerRecordHeaderRow`, Scope 3 spotlight, `AppBottomSheet` form & `360×640` test (`96/96` tests) |
 | 8f | **Solar PV Clean Offsets Ledger** | `solar_offset_widget.dart` | `VERIFIED` | Solar array `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, `AppColors.offset` `-tCO₂e/mo` spotlight, `AppBottomSheet` form & `360×640` test (`97/97` tests) |
-| 8g–8h | **Remaining Activity Ledgers (One at a Time)** | `tree` → `waste` + `record_attachments_sheet.dart` | `PENDING` | Next screen: **8g — Trees & Green Canopy Offsets Ledger** (`tree_offset_widget.dart`) |
+| 8g | **Native Tree Carbon Sinks Ledger** | `tree_offset_widget.dart` | `VERIFIED` | Tree grove `LedgerRecordCard` + aligned `LedgerRecordHeaderRow`, `AppColors.offset` `-tCO₂e/yr` spotlight, `AppBottomSheet` form & `360×640` test (`98/98` tests) |
+| 8h | **Waste Recycling Offsets + Record Attachments Sheet** | `waste_offset_widget.dart`, `record_attachments_sheet.dart` | `PENDING` | Next screen: **8h — Waste Recycling Offsets & Attachments Sheet** |
 | 9 | **Final Calculation Summary** | `final_summary_tab.dart` | `PENDING` | — |
 | 10 | **Net-Zero Planner** | `net_zero_planner_screen.dart` + `planner/widgets/*` | `PENDING` | — |
 | 11 | **Reports & History** | `pdf_preview_screen.dart`, `report_history_screen.dart` | `PENDING` | — |

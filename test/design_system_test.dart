@@ -9,6 +9,7 @@ import 'package:code2carbon/features/calculator/widgets/ledger_shared_widgets.da
 import 'package:code2carbon/features/calculator/widgets/lpg_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/paper_ledger_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/solar_offset_widget.dart';
+import 'package:code2carbon/features/calculator/widgets/tree_offset_widget.dart';
 import 'package:code2carbon/features/calculator/widgets/vehicle_ledger_widget.dart';
 import 'package:code2carbon/features/dashboard/screens/dashboard_screen.dart';
 import 'package:code2carbon/features/home/screens/home_screen.dart';
@@ -553,6 +554,40 @@ void main() {
 
     final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
     await tester.tap(find.text('Add Array'));
+    await tester.pump();
+
+    expect(
+      tester.widgetList(find.byType(LedgerRecordCard)).length,
+      greaterThan(initialCards),
+    );
+    expect(find.byType(LedgerRecordHeaderRow), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Screen 8g - TreeOffsetWidget separates groves inside LedgerRecordCard on compact viewports',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            padding: EdgeInsets.all(16),
+            child: TreeOffsetWidget(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Native Tree Carbon Sinks'), findsOneWidget);
+    expect(find.text('Add Grove'), findsOneWidget);
+
+    final initialCards = tester.widgetList(find.byType(LedgerRecordCard)).length;
+    await tester.tap(find.text('Add Grove'));
     await tester.pump();
 
     expect(

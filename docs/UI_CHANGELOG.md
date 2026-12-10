@@ -203,3 +203,15 @@ All UI/UX modernization updates are recorded screen-by-screen here.
 - `flutter analyze`: **No issues found** (`35.7s`).
 - `flutter test`: **97 / 97 passed** (`All tests passed!`).
 
+---
+
+## [Screen 8g] — Native Tree Carbon Sinks Ledger (2026-12-10)
+
+### Changed
+- `lib/features/calculator/widgets/tree_offset_widget.dart`: Migrated header, summary, and notice/error banners onto `LedgerHeader` (`AppColors.offset`), `LedgerSummaryPill`, `LedgerNoticeBanner`, and `AppStateView.loading`; wrapped all persisted and guest-preview tree groves in distinct `LedgerRecordCard` + `LedgerRecordHeaderRow` containers (`12 px` gap) with right-aligned `-tCO₂e/yr` sequestration figures and single-line `Calc:` captions; migrated `_TreeActivityFormSheet`, delete confirmation, and feedback onto `AppBottomSheet`, `AppDropdownField`, `AppTextField`, responsive 2-column custom species pairs, `AppButton.primary`, `AppConfirmDialog`, and `AppSnackBar`.
+- `test/design_system_test.dart`: Added `Screen 8g - TreeOffsetWidget separates groves inside LedgerRecordCard on compact viewports` (`360×640`).
+
+### Testing
+- `flutter analyze`: **No issues found** (`27.6s`).
+- `flutter test`: **98 / 98 passed** (`All tests passed!`).
+

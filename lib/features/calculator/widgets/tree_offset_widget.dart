@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/constants/emission_factors.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../institutions/providers/workspace_provider.dart';
 import '../../members/models/member_models.dart';
 import '../models/ledger_models.dart';
@@ -11,8 +13,6 @@ import '../providers/tree_provider.dart';
 import '../services/activity_validators.dart';
 import '../services/calculator_engine.dart';
 import 'ledger_shared_widgets.dart';
-
-const _kTreeGreen = Color(0xFF15803D);
 
 class TreeOffsetWidget extends StatefulWidget {
   const TreeOffsetWidget({super.key});
@@ -59,10 +59,8 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
   }
 
   Future<void> _openFormSheet({TreeActivity? existing}) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    await AppBottomSheet.show<void>(
+      context,
       builder: (_) => _TreeActivityFormSheet(
         existing: existing,
         treeProvider: _treeProvider,
@@ -71,40 +69,23 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
   }
 
   Future<void> _confirmDelete(TreeActivity item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Tree Grove?'),
-        content: Text(
+    final confirmed = await AppConfirmDialog.show(
+      context,
+      title: 'Delete Tree Grove?',
+      message:
           'Delete "${item.displaySpecies}" (${item.treeCount} trees) from the active reporting period?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final res = await _treeProvider.deleteTree(item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Done'),
-        backgroundColor: res.success ? AppColors.primary : AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (res.success) {
+      AppSnackBar.success(context, res.message ?? 'Tree grove deleted.');
+    } else {
+      AppSnackBar.error(context, res.message ?? 'Failed to delete record.');
+    }
   }
 
   @override
@@ -131,68 +112,40 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(
+        LedgerHeader(
+          icon: Icons.park_rounded,
+          title: 'Native Tree Carbon Sinks',
+          subtitle: 'Botanical Sequestration (16 native species)',
+          accentColor: AppColors.offset,
+          accentBackground: AppColors.offsetLight,
+          addLabel: 'Add Grove',
           onAdd: canCreate ? () => _openFormSheet() : null,
           onRefresh: _treeProvider.isLoading ? null : _treeProvider.load,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.md),
+
         if (!hasPeriod) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFDE68A)),
-            ),
-            child: const Text(
-              'No active reporting period is selected for this institution. Create or select a reporting period first.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF92400E),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          const LedgerNoticeBanner(
+            message:
+                'No active reporting period is selected for this institution. Create or select a reporting period first.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
         ],
+
         LedgerSummaryPill(
           label: 'Saved Tree Sinks (${items.length})',
           value: '-${totalTons.toStringAsFixed(3)} tCO₂e / yr',
-          color: _kTreeGreen,
+          color: AppColors.offset,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
+
         if (_treeProvider.isLoading && items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const AppStateView.loading(title: 'Loading tree groves...')
         else if (_treeProvider.errorMessage != null && items.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFECACA)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  _treeProvider.errorMessage!,
-                  style: const TextStyle(
-                    color: Color(0xFF991B1B),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _treeProvider.load,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Retry'),
-                ),
-              ],
-            ),
+          LedgerNoticeBanner(
+            message: _treeProvider.errorMessage!,
+            isError: true,
+            onRetry: _treeProvider.load,
           )
         else if (items.isEmpty)
           LedgerEmptyState(
@@ -207,7 +160,7 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final item = items[index];
               return _PersistedTreeCard(
@@ -219,11 +172,11 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
             },
           ),
           if (canCreate) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             LedgerAddMoreButton(
               onPressed: () => _openFormSheet(),
               label: 'Add Another Tree Grove',
-              color: _kTreeGreen,
+              color: AppColors.primary,
             ),
           ],
         ],
@@ -237,14 +190,22 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(onAdd: _addLegacyGuestRow),
-        const SizedBox(height: 14),
+        LedgerHeader(
+          icon: Icons.park_rounded,
+          title: 'Native Tree Carbon Sinks',
+          subtitle: 'Botanical Sequestration (16 native species)',
+          accentColor: AppColors.offset,
+          accentBackground: AppColors.offsetLight,
+          addLabel: 'Add Grove',
+          onAdd: _addLegacyGuestRow,
+        ),
+        const SizedBox(height: AppSpacing.md),
         LedgerSummaryPill(
           label: 'Total Tree Sinks',
           value: '-${totalTons.toStringAsFixed(2)} tCO₂e / yr',
-          color: _kTreeGreen,
+          color: AppColors.offset,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         if (_engine.treeRows.isEmpty)
           LedgerEmptyState(
             icon: Icons.park_outlined,
@@ -257,7 +218,7 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _engine.treeRows.length,
-            separatorBuilder: (_, _) => const LedgerCardDivider(),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final row = _engine.treeRows[index];
               return _LegacyTreeCard(
@@ -268,106 +229,14 @@ class _TreeOffsetWidgetState extends State<TreeOffsetWidget> {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           LedgerAddMoreButton(
             onPressed: _addLegacyGuestRow,
             label: 'Add Another Tree Grove',
-            color: _kTreeGreen,
+            color: AppColors.primary,
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildHeader({VoidCallback? onAdd, VoidCallback? onRefresh}) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 360;
-        final addButton = onAdd == null
-            ? const SizedBox.shrink()
-            : FilledButton.icon(
-                onPressed: onAdd,
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  backgroundColor: _kTreeGreen,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: Text(
-                  'Add Grove',
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.park_rounded,
-                    color: _kTreeGreen,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Native Tree Carbon Sinks',
-                        style: AppTypography.titleMedium.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        'Botanical Sequestration (16 native species)',
-                        style: AppTypography.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                if (onRefresh != null)
-                  IconButton(
-                    tooltip: 'Refresh records',
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                    onPressed: onRefresh,
-                  ),
-                if (!isNarrow && onAdd != null) ...[
-                  const SizedBox(width: 4),
-                  addButton,
-                ],
-              ],
-            ),
-            if (isNarrow && onAdd != null) ...[
-              const SizedBox(height: 8),
-              addButton,
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -387,94 +256,102 @@ class _PersistedTreeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(20),
+    final countFormatted = NumberFormat('#,##0').format(item.treeCount);
+
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: 'Grove #$index · ${item.categoryLabel}',
+                tone: AppBadgeTone.success,
               ),
-              child: Text(
-                item.categoryLabel,
-                style: GoogleFonts.inter(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: _kTreeGreen,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Grove #$index',
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                color: AppColors.dark,
-              ),
-            ),
-            const Spacer(),
-            if (onEdit != null)
-              IconButton(
-                onPressed: onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: Color(0xFF475569),
-                ),
-                tooltip: 'Edit',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-            if (onDelete != null)
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 18,
-                  color: Color(0xFF94A3B8),
-                ),
-                tooltip: 'Delete',
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          item.displaySpecies,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.dark,
+            ],
+            onEdit: onEdit,
+            onDelete: onDelete,
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          '${item.treeCount} trees · ${item.absorptionRateKg.toStringAsFixed(1)} kg CO₂/tree/yr',
-          style: AppTypography.bodySmall,
-        ),
-        if (item.notes.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            item.notes,
-            style: AppTypography.bodySmall.copyWith(
-              fontStyle: FontStyle.italic,
-              color: AppColors.textMuted,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.displaySpecies,
+                      style: AppTypography.titleMedium.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$countFormatted trees · ${item.absorptionRateKg.toStringAsFixed(1)} kg CO₂/tree/yr',
+                      style: AppTypography.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '-${item.annualOffsetTons.toStringAsFixed(3)}',
+                    style: AppTypography.displaySmall.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.offset,
+                    ),
+                  ),
+                  Text(
+                    'tCO₂e/yr',
+                    style: AppTypography.meta.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (item.notes.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.notes_rounded,
+                    size: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xxs),
+                Expanded(
+                  child: Text(
+                    item.notes,
+                    style: AppTypography.meta.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ],
+          const SizedBox(height: AppSpacing.xs + 2),
+          Text(
+            'Calc: $countFormatted trees × ${item.absorptionRateKg.toStringAsFixed(1)} kg CO₂/yr absorbed',
+            style: AppTypography.meta.copyWith(color: AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${item.treeCount} trees × ${item.absorptionRateKg.toStringAsFixed(1)} kg/yr',
-          result: '-${item.annualOffsetTons.toStringAsFixed(3)} tCO₂e/yr',
-          color: _kTreeGreen,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -501,12 +378,6 @@ class _TreeActivityFormSheetState extends State<_TreeActivityFormSheet> {
   late TextEditingController _notesCtrl;
   bool _isSaving = false;
   String? _errorText;
-
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
 
   @override
   void initState() {
@@ -583,13 +454,7 @@ class _TreeActivityFormSheetState extends State<_TreeActivityFormSheet> {
     }
 
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message ?? 'Saved.'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackBar.success(context, res.message ?? 'Tree grove saved.');
   }
 
   @override
@@ -597,175 +462,105 @@ class _TreeActivityFormSheetState extends State<_TreeActivityFormSheet> {
     final isEdit = widget.existing != null;
     final nativeList = EmissionFactors.nativeTrees.keys.toList();
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        left: 20,
-        right: 20,
-        top: 14,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
+    return AppBottomSheet(
+      title: isEdit ? 'Edit Tree Grove' : 'Add Tree Grove',
+      subtitle: 'Log mature campus trees for annual botanical carbon sequestration',
+      child: Form(
+        key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderSubtle,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isEdit ? 'Edit Tree Grove' : 'Add Tree Grove',
-                    style: AppTypography.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
+            if (_errorText != null) ...[
+              LedgerNoticeBanner(message: _errorText!, isError: true),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            AppDropdownField<String>(
+              label: 'Tree Species',
+              value: _speciesKey,
+              requiredField: true,
+              items: [
+                ...nativeList.map((key) {
+                  final rate = EmissionFactors.nativeTrees[key]!;
+                  final title = TreeActivity.titleForSpeciesKey(key);
+                  return DropdownMenuItem(
+                    value: key,
+                    child: Text('$title ($rate kg/yr)'),
+                  );
+                }),
+                const DropdownMenuItem(
+                  value: 'other',
+                  child: Text('Other / Custom Species'),
                 ),
               ],
+              onChanged: (val) {
+                if (val != null) setState(() => _speciesKey = val);
+              },
             ),
-            if (_errorText != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+            if (_speciesKey == 'other') ...[
+              const SizedBox(height: AppSpacing.sm),
+              _TreeResponsivePair(
+                first: AppTextField(
+                  controller: _customNameCtrl,
+                  label: 'Custom Species Name',
+                  hintText: 'e.g. Silver Oak',
+                  requiredField: true,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) {
+                    if (_speciesKey == 'other' &&
+                        (v == null || v.trim().isEmpty)) {
+                      return 'Species name required';
+                    }
+                    return null;
+                  },
                 ),
-                child: Text(
-                  _errorText!,
-                  style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12),
+                second: AppTextField(
+                  controller: _customRateCtrl,
+                  label: 'Absorption (kg/yr)',
+                  hintText: 'e.g. 25',
+                  requiredField: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => _speciesKey == 'other'
+                      ? ActivityValidators.validateNonNegativeDouble(
+                          v,
+                          min: 0.1,
+                          label: 'Absorption rate',
+                        )
+                      : null,
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: _speciesKey,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Tree Species'),
-                    items: [
-                      ...nativeList.map((key) {
-                        final rate = EmissionFactors.nativeTrees[key]!;
-                        final title = TreeActivity.titleForSpeciesKey(key);
-                        return DropdownMenuItem(
-                          value: key,
-                          child: Text('$title ($rate kg/yr)'),
-                        );
-                      }),
-                      const DropdownMenuItem(
-                        value: 'other',
-                        child: Text('Other / Custom Species'),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _speciesKey = val);
-                    },
-                  ),
-                  if (_speciesKey == 'other') ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _customNameCtrl,
-                            style: _fieldStyle,
-                            decoration:
-                                buildLedgerInputDeco('Custom Species Name *'),
-                            validator: (v) {
-                              if (_speciesKey == 'other' &&
-                                  (v == null || v.trim().isEmpty)) {
-                                return 'Species name required';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _customRateCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            style: _fieldStyle,
-                            decoration:
-                                buildLedgerInputDeco('Absorption (kg/yr) *'),
-                            validator: (v) => _speciesKey == 'other'
-                                ? ActivityValidators.validateNonNegativeDouble(
-                                    v,
-                                    min: 0.1,
-                                    label: 'Absorption rate',
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _countCtrl,
-                    keyboardType: TextInputType.number,
-                    style: _fieldStyle,
-                    decoration:
-                        buildLedgerInputDeco('Number of Mature Trees *'),
-                    validator: (v) => ActivityValidators.validateNonNegativeInt(
-                      v,
-                      label: 'Tree count',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _notesCtrl,
-                    style: _fieldStyle,
-                    decoration: buildLedgerInputDeco('Notes (Optional)'),
-                  ),
-                ],
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _countCtrl,
+              label: 'Number of Mature Trees',
+              hintText: 'e.g. 50',
+              requiredField: true,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              validator: (v) => ActivityValidators.validateNonNegativeInt(
+                v,
+                label: 'Tree count',
               ),
             ),
-            const SizedBox(height: 18),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _kTreeGreen,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      isEdit ? 'Save Changes' : 'Save Tree Grove',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _notesCtrl,
+              label: 'Notes (Optional)',
+              hintText: 'Campus garden block or plantation drive note',
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_isSaving) _save();
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton.primary(
+              label: isEdit ? 'Save Changes' : 'Save Tree Grove',
+              icon: isEdit ? Icons.check_rounded : Icons.save_outlined,
+              isLoading: _isSaving,
+              onPressed: _save,
             ),
           ],
         ),
@@ -774,7 +569,7 @@ class _TreeActivityFormSheetState extends State<_TreeActivityFormSheet> {
   }
 }
 
-class _LegacyTreeCard extends StatelessWidget {
+class _LegacyTreeCard extends StatefulWidget {
   final TreeOffsetRow row;
   final int index;
   final VoidCallback onDelete;
@@ -787,139 +582,136 @@ class _LegacyTreeCard extends StatelessWidget {
     required this.onChanged,
   });
 
-  static const _fieldStyle = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.dark,
-  );
+  @override
+  State<_LegacyTreeCard> createState() => _LegacyTreeCardState();
+}
 
+class _LegacyTreeCardState extends State<_LegacyTreeCard> {
   @override
   Widget build(BuildContext context) {
     final nativeList = EmissionFactors.nativeTrees.keys.toList();
+    final selectedKey =
+        nativeList.contains(widget.row.speciesKey) ? widget.row.speciesKey : 'other';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Bio Sink',
-                style: GoogleFonts.inter(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: _kTreeGreen,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Grove #$index',
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                color: AppColors.dark,
-              ),
-            ),
-            const Spacer(),
-            GestureDetector(
-              onTap: onDelete,
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.delete_outline_rounded,
-                  size: 16,
-                  color: Color(0xFFDC2626),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          value: nativeList.contains(row.speciesKey) ? row.speciesKey : 'other',
-          style: _fieldStyle,
-          decoration: buildLedgerInputDeco('Tree Species'),
-          items: [
-            ...nativeList.map((key) {
-              final rate = EmissionFactors.nativeTrees[key]!;
-              final title = TreeActivity.titleForSpeciesKey(key);
-              return DropdownMenuItem(
-                value: key,
-                child: Text('$title ($rate kg/yr)', style: _fieldStyle),
-              );
-            }),
-            const DropdownMenuItem(
-              value: 'other',
-              child: Text('Other / Custom Species', style: _fieldStyle),
-            ),
-          ],
-          onChanged: (val) {
-            if (val != null) {
-              row.speciesKey = val;
-              onChanged();
-            }
-          },
-        ),
-        const SizedBox(height: 10),
-        if (row.speciesKey == 'other') ...[
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  initialValue: row.customSpeciesName,
-                  style: _fieldStyle,
-                  decoration: buildLedgerInputDeco('Custom Species Name'),
-                  onChanged: (val) {
-                    row.customSpeciesName = val;
-                    onChanged();
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextFormField(
-                  initialValue: row.customAbsorptionRate.toString(),
-                  keyboardType: TextInputType.number,
-                  style: _fieldStyle,
-                  decoration: buildLedgerInputDeco('Absorption (kg/yr)'),
-                  onChanged: (val) {
-                    row.customAbsorptionRate = double.tryParse(val) ?? 25.0;
-                    onChanged();
-                  },
-                ),
+    return LedgerRecordCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerRecordHeaderRow(
+            badges: [
+              AppBadge(
+                label: 'Grove #${widget.index} · Bio Sink',
+                tone: AppBadgeTone.success,
               ),
             ],
+            onDelete: widget.onDelete,
           ),
-          const SizedBox(height: 10),
+          AppDropdownField<String>(
+            label: 'Tree Species',
+            value: selectedKey,
+            items: [
+              ...nativeList.map((key) {
+                final rate = EmissionFactors.nativeTrees[key]!;
+                final title = TreeActivity.titleForSpeciesKey(key);
+                return DropdownMenuItem(
+                  value: key,
+                  child: Text('$title ($rate kg/yr)'),
+                );
+              }),
+              const DropdownMenuItem(
+                value: 'other',
+                child: Text('Other / Custom Species'),
+              ),
+            ],
+            onChanged: (val) {
+              if (val != null) {
+                setState(() => widget.row.speciesKey = val);
+                widget.onChanged();
+              }
+            },
+          ),
+          if (selectedKey == 'other') ...[
+            const SizedBox(height: AppSpacing.sm),
+            _TreeResponsivePair(
+              first: TextFormField(
+                initialValue: widget.row.customSpeciesName,
+                style: AppTypography.inputField,
+                decoration:
+                    const InputDecoration(labelText: 'Custom Species Name'),
+                onChanged: (val) {
+                  widget.row.customSpeciesName = val;
+                  widget.onChanged();
+                },
+              ),
+              second: TextFormField(
+                initialValue: widget.row.customAbsorptionRate.toString(),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: AppTypography.inputField,
+                decoration:
+                    const InputDecoration(labelText: 'Absorption (kg/yr)'),
+                onChanged: (val) {
+                  widget.row.customAbsorptionRate = double.tryParse(val) ?? 25.0;
+                  widget.onChanged();
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
+            initialValue: widget.row.treeCount.toString(),
+            keyboardType: TextInputType.number,
+            style: AppTypography.inputField,
+            decoration:
+                const InputDecoration(labelText: 'Number of Mature Trees'),
+            onChanged: (val) {
+              final parsed = int.tryParse(val) ?? 0;
+              widget.row.treeCount = parsed < 0 ? 0 : parsed;
+              widget.onChanged();
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LedgerCalcBadge(
+            formula:
+                '${widget.row.treeCount} trees × ${widget.row.absorptionRate.toStringAsFixed(1)} kg/yr',
+            result: '-${widget.row.annualOffsetTons.toStringAsFixed(3)} tCO₂e/yr',
+            color: AppColors.offset,
+          ),
         ],
-        TextFormField(
-          initialValue: row.treeCount.toString(),
-          keyboardType: TextInputType.number,
-          style: _fieldStyle,
-          decoration: buildLedgerInputDeco('Number of Mature Trees'),
-          onChanged: (val) {
-            row.treeCount = int.tryParse(val) ?? 0;
-            onChanged();
-          },
-        ),
-        const SizedBox(height: 10),
-        LedgerCalcBadge(
-          formula:
-              '${row.treeCount} trees × ${row.absorptionRate.toStringAsFixed(1)} kg/yr',
-          result: '-${row.annualOffsetTons.toStringAsFixed(3)} tCO₂e/yr',
-          color: _kTreeGreen,
-        ),
-      ],
+      ),
+    );
+  }
+}
+
+class _TreeResponsivePair extends StatelessWidget {
+  final Widget first;
+  final Widget second;
+
+  const _TreeResponsivePair({required this.first, required this.second});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 310) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              first,
+              const SizedBox(height: AppSpacing.sm),
+              second,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: second),
+          ],
+        );
+      },
     );
   }
 }
